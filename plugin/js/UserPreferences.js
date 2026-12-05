@@ -34,15 +34,24 @@ class BoolUserPreference extends UserPreference {
     }
 
     readFromUi() {
-        this.value = this.getUiElement().checked;
+        let uiElement = this.getUiElement();
+        if (uiElement != null) {
+            this.value = uiElement.checked;
+        }
     }
 
     writeToUi() {
-        this.getUiElement().checked = this.value;
+        let uiElement = this.getUiElement();
+        if (uiElement != null) {
+            uiElement.checked = this.value;
+        }
     }
 
     hookupUi(readFromUi) {
-        this.getUiElement().onclick = readFromUi;
+        let uiElement = this.getUiElement();
+        if (uiElement != null) {
+            uiElement.onclick = readFromUi;
+        }
     }
 }
 
@@ -59,15 +68,24 @@ class StringUserPreference extends UserPreference {
     }
 
     readFromUi() {
-        this.value = this.getUiElement().value;
+        let uiElement = this.getUiElement();
+        if (uiElement != null) {
+            this.value = uiElement.value;
+        }
     }
 
     writeToUi() {
-        this.getUiElement().value = this.value;
+        let uiElement = this.getUiElement();
+        if (uiElement != null) {
+            uiElement.value = this.value;
+        }
     }
 
     hookupUi(readFromUi) {
         let uiElement = this.getUiElement();
+        if (uiElement == null) {
+            return;
+        }
         if (uiElement.tagName === "SELECT") {
             uiElement.onchange = readFromUi;
         } else {
@@ -125,8 +143,6 @@ class UserPreferences { // eslint-disable-line no-unused-vars
         this.autosearchmetadata = this.addPreference("autosearchmetadata", "autosearchmetadataCheckbox", false);
         this.noAdditionalMetadata = this.addPreference("noAdditionalMetadata", "noAdditionalMetadataCheckbox", true);
         this.ShowMoreMetadataOptions = this.addPreference("ShowMoreMetadataOptions", "ShowMoreMetadataOptionsCheckbox", false);
-        this.LibShowAdvancedOptions = this.addPreference("LibShowAdvancedOptions", "LibShowAdvancedOptionsCheckbox", false);
-        this.LibShowCompactView = this.addPreference("LibShowCompactView", "LibShowCompactViewCheckbox", false);
         this.LibDownloadEpubAfterUpdate = this.addPreference("LibDownloadEpubAfterUpdate", "LibDownloadEpubAfterUpdateCheckbox", false);
         this.disableShiftClickAlert = this.addPreference("disableShiftClickAlert", "disableShiftClickAlertCheckbox", false);
         this.disableImageResError = this.addPreference("disableImageResError", "disableImageResErrorCheckbox", false);

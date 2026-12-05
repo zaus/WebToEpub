@@ -332,8 +332,6 @@ var main = (function() {
         section.hidden = !section.hidden;
         section = getAdditionalMetadataSection();
         section.hidden = !userPreferences.ShowMoreMetadataOptions.value;
-        section =  getLibrarySection();
-        section.hidden = true;
     }
 
     function onShowMoreMetadataOptionsClick() {
@@ -341,77 +339,44 @@ var main = (function() {
         section.hidden = !section.hidden;
     }
 
-    function onLibraryClick() {
-        switchMainView("library");
-    }
-
-    function switchMainView(view) {
-        let acquisition = document.getElementById("inputSection");
-        let library = getLibrarySection();
-        let acquisitionTab = document.getElementById("acquisitionViewTab");
-        let libraryTab = document.getElementById("libraryViewTab");
-        let showLibrary = view === "library";
-        if (acquisition != null) {
-            acquisition.hidden = showLibrary;
-        }
-        for (let id of ["defaultParserSection", "testSection", "imageSection", "outputSection"]) {
-            let section = document.getElementById(id);
-            if (section != null) {
-                section.hidden = showLibrary;
-            }
-        }
-        let hiddenButtons = document.querySelector(".HiddenButtonSection");
-        if (hiddenButtons != null) {
-            hiddenButtons.hidden = showLibrary;
-        }
-        let advanced = getAdvancedOptionsSection();
-        if (advanced != null) {
-            advanced.hidden = showLibrary ? true : advanced.hidden;
-        }
-        if (library != null) {
-            library.hidden = !showLibrary;
-            if (showLibrary) {
-                Library.LibRenderSavedEpubs();
-            }
-        }
-        if (acquisitionTab != null) {
-            acquisitionTab.setAttribute("aria-selected", showLibrary ? "false" : "true");
-        }
-        if (libraryTab != null) {
-            libraryTab.setAttribute("aria-selected", showLibrary ? "true" : "false");
-        }
-        document.querySelector(".container")?.classList.toggle("libraryView", showLibrary);
-    }
-
-    async function initializePopupMode() {
-        localizeHtmlPage();
-        userPreferences = UserPreferences.readFromLocalStorage();
-        userPreferences.addObserver(library);
-        userPreferences.writeToUi();
-        userPreferences.hookupUi();
-        BakaTsukiSeriesPageParser.registerBakaParsers(userPreferences.autoSelectBTSeriesPage.value);
-        parserFactory.populateManualParserSelectionTag(getManuallySelectParserTag());
-        addEventHandlers();
-        if (util.isFirefox()) {
-            Firefox.startWebRequestListeners();
-        }
-
-        let tabs = await new Promise(resolve => chrome.tabs.query({currentWindow: true, active: true}, resolve));
-        let activeUrl = tabs?.[0]?.url;
-        let acquirable = false;
-        if (/^https?:\/\//.test(activeUrl ?? "")) {
-            acquirable = parserFactory.fetchByUrl(activeUrl) != null;
-        }
-        switchMainView(acquirable ? "acquisition" : "library");
-        if (acquirable) {
-            setUiFieldToValue("startingUrlInput", activeUrl);
-            await getActiveTabDOM(tabs[0].id);
-        }
-    }
-
     function onStylesheetToDefaultClick() {
         document.getElementById("stylesheetInput").value = EpubMetaInfo.getDefaultStyleSheet();
         userPreferences.readFromUi();
+    }
+
+    async function openInitialPage() {
+        // Acquirable source (a parser exists for its URL) -> acquisition page, otherwise -> library page.
+        // The originating tab ID is passed through so either page can acquire from that tab.
+        let tab = null;
+        try {
+            tab = await getActiveTab();
+        } catch {
+            //no usable active tab, show the library
+        }
+        let acquirable = (tab != null) && /^https?:\/\//i.test(tab.url ?? "") &&
+            (parserFactory.fetchByUrl(tab.url) != null);
+        let page = acquirable ? "popup.html" : "library.html";
+        let url = chrome.runtime.getURL(page) + (tab == null ? "" : "?id=" + tab.id);
+        try {
+            chrome.tabs.create({ url: url, openerTabId: tab?.id });
+        }
+        catch (err) {
+            //firefox android catch
+            chrome.tabs.create({ url: url});
+        }
+        window.close();
+    }
+
+    function getActiveTab() {
+        return new Promise((resolve, reject) => {
+            chrome.tabs.query({ currentWindow: true, active: true }, (tabs) => {
+                if ((tabs != null) && (0 < tabs.length)) {
+                    resolve(tabs[0]);
+                } else {
+                    reject();
+                }
+            });
+        });
     }
 
     async function onLoadAndAnalyseButtonClick() {
@@ -492,10 +457,6 @@ var main = (function() {
         return document.getElementById("advancedOptionsSection");
     }
 
-    function getLibrarySection() {
-        return document.getElementById("hiddenBibSection");
-    }
-
     function onSeriesPageHelp() {
         chrome.tabs.create({ url: "https://github.com/dteviot/WebToEpub/wiki/FAQ#using-baka-tsuki-series-page-parser" });
     }
@@ -574,11 +535,7 @@ var main = (function() {
         document.getElementById("reloadButton").onclick = populateControls;
         getManuallySelectParserTag().onchange = populateControls;
         document.getElementById("advancedOptionsButton").onclick = onAdvancedOptionsClick;
-        document.getElementById("hiddenBibButton").onclick = onLibraryClick;
-        document.getElementById("acquisitionViewTab").addEventListener("click", () => switchMainView("acquisition"));
-        document.getElementById("libraryViewTab").addEventListener("click", () => switchMainView("library"));
         document.getElementById("ShowMoreMetadataOptionsCheckbox").addEventListener("change", () => onShowMoreMetadataOptionsClick());
-        document.getElementById("LibShowAdvancedOptionsCheckbox").addEventListener("change", () => Library.LibRenderSavedEpubs());
         document.getElementById("LibAddToLibrary").addEventListener("click", function() {fetchContentAndPackEpub.call(this).catch(err => ErrorLog.showErrorMessage(err));});
         document.getElementById("LibPauseToLibrary").addEventListener("click", pauseToLibrary);
         document.getElementById("seriesIndexInput").addEventListener("beforeinput", (event) => seriesIndexInpuValidator(event));
@@ -701,12 +658,11 @@ var main = (function() {
             getAdditionalMetadataSection().hidden = !userPreferences.ShowMoreMetadataOptions.value;
             addEventHandlers();
             populateControls();
-            switchMainView("acquisition");
             if (util.isFirefox()) {
                 Firefox.startWebRequestListeners();
             }
         } else {
-            await initializePopupMode();
+            await openInitialPage();
         }
     };
 

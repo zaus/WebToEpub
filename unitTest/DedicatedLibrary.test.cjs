@@ -1,0 +1,55 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const pluginFile = (...parts) => fs.readFileSync(path.join(__dirname, "..", "plugin", ...parts), "utf8");
+
+test("library is a separate full page with its own stylesheet and script", () => {
+    let manifest = JSON.parse(pluginFile("manifest.json"));
+    let library = pluginFile("library.html");
+    let css = pluginFile("css", "library.css");
+    let script = pluginFile("js", "LibraryPage.js");
+    assert.equal(manifest.version, "1.0.14.80");
+    assert.match(library, /id="libraryShelf"/);
+    assert.match(library, /js\/LibraryPage\.js/);
+    assert.match(css, /grid-template-columns/);
+    assert.match(css, /data-library-theme="light"/);
+    assert.match(css, /data-library-theme="dark"/);
+    assert.match(script, /themeColor/);
+    assert.match(script, /draggedId/);
+});
+
+test("acquisition page has no library UI beyond the add-to-library action", () => {
+    let popup = pluginFile("popup.html");
+    assert.doesNotMatch(popup, /hiddenBibButton|hiddenBibSection|LibraryTemplate|LibRenderResult|LibMetadataDialog/);
+    assert.doesNotMatch(popup, /id="LibShow|id="LibShelf|id="LibDownloadEpubAfterUpdate/);
+    assert.match(popup, /id="LibAddToLibrary"/);
+    assert.match(popup, /id="advancedOptionsButton"/);
+});
+
+test("download-after-update is edited on the library page and read from preferences", () => {
+    let library = pluginFile("library.html");
+    let script = pluginFile("js", "LibraryPage.js");
+    let libraryJs = pluginFile("js", "Library.js");
+    assert.match(library, /id="libraryDownloadAfterUpdate"/);
+    assert.match(script, /LibDownloadEpubAfterUpdate/);
+    assert.match(libraryJs, /Library\.userPreferences\.LibDownloadEpubAfterUpdate\.value/);
+    assert.doesNotMatch(libraryJs, /getElementById\("LibDownloadEpubAfterUpdateCheckbox"\)/);
+});
+
+test("opening the extension picks acquisition for acquirable pages and the library otherwise", () => {
+    let main = pluginFile("js", "main.js");
+    assert.match(main, /parserFactory\.fetchByUrl\(tab\.url\)/);
+    assert.match(main, /acquirable \? "popup\.html" : "library\.html"/);
+    assert.doesNotMatch(main, /onLibraryClick|getLibrarySection|hiddenBib/);
+});
+
+test("library page can reach acquisition for the page it was opened from", () => {
+    let library = pluginFile("library.html");
+    let script = pluginFile("js", "LibraryPage.js");
+    assert.match(library, /id="libraryAcquire"/);
+    assert.match(script, /popup\.html"\) \+ "\?id=" \+ sourceTabId/);
+});
