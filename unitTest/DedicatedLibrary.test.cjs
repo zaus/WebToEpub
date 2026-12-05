@@ -20,6 +20,12 @@ test("library is a separate full page with its own stylesheet and script", () =>
     assert.match(css, /data-library-theme="dark"/);
     assert.match(script, /themeColor/);
     assert.match(script, /draggedId/);
+    assert.match(script, /updateSelected/);
+    assert.match(script, /exportLibrary/);
+    assert.match(script, /importLibrary/);
+    assert.match(script, /saveMetadata/);
+    assert.match(script, /queueAcquisition/);
+    assert.doesNotMatch(pluginFile("js", "Library.js"), /LibRenderSavedEpubs|AppendHtmlInDiv|LibOpenShelfMetadata|static async LibEditMetadata\(/);
 });
 
 test("acquisition page has no library UI beyond the add-to-library action", () => {
@@ -36,8 +42,7 @@ test("download-after-update is edited on the library page and read from preferen
     let libraryJs = pluginFile("js", "Library.js");
     assert.match(library, /id="libraryDownloadAfterUpdate"/);
     assert.match(script, /LibDownloadEpubAfterUpdate/);
-    assert.match(libraryJs, /Library\.userPreferences\.LibDownloadEpubAfterUpdate\.value/);
-    assert.doesNotMatch(libraryJs, /getElementById\("LibDownloadEpubAfterUpdateCheckbox"\)/);
+    assert.match(libraryJs, /LibShouldDownloadAfterUpdate/);
 });
 
 test("opening the extension picks acquisition for acquirable pages and the library otherwise", () => {

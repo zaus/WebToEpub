@@ -394,7 +394,34 @@ var main = (function() {
     }
 
     function configureForTabMode() {
+        let query = new URLSearchParams(window.location.search);
+        if (query.has("task")) {
+            consumeLibraryAcquisitionTasks().catch(error => ErrorLog.showErrorMessage(error));
+            return;
+        }
         getActiveTabDOM(extractTabIdFromQueryParameter());
+    }
+
+    async function consumeLibraryAcquisitionTasks() {
+        let items = await new Promise((resolve, reject) => {
+            chrome.storage.local.get("WepubAcquisitionTasks", values => chrome.runtime.lastError
+                ? reject(new Error(chrome.runtime.lastError.message))
+                : resolve(values));
+        });
+        let tasks = items.WepubAcquisitionTasks ?? [];
+        for (let task of tasks) {
+            setUiFieldToValue("startingUrlInput", task.url);
+            await onLoadAndAnalyseButtonClick();
+            if (task.action === "update" || task.action === "acquire") {
+                let trigger = {dataset: {libclick: "yes"}};
+                await fetchContentAndPackEpub.call(trigger);
+            }
+        }
+        await new Promise((resolve, reject) => {
+            chrome.storage.local.remove("WepubAcquisitionTasks", () => chrome.runtime.lastError
+                ? reject(new Error(chrome.runtime.lastError.message))
+                : resolve());
+        });
     }
 
     function extractTabIdFromQueryParameter() {

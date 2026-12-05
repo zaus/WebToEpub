@@ -169,7 +169,7 @@ test("overlapping library updates retain distinct EPUBs and IDs", async () => {
         Object.assign(values, items);
         callback();
     };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibRenderSavedEpubs = async () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibNotifyLibraryChanged = async () => {}', context);
     let first = vm.runInContext('Library.LibHandleUpdate(-1, "first", "url1", "title1", -1)', context);
     let second = vm.runInContext('Library.LibHandleUpdate(-1, "second", "url2", "title2", -1)', context);
     readers[1].result = "data:second";
@@ -202,7 +202,7 @@ test("failed library write does not advance metadata and later updates can retry
             callback();
         }
     };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibRenderSavedEpubs = async () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibNotifyLibraryChanged = async () => {}', context);
     await assert.rejects(vm.runInContext('Library.LibHandleUpdate(-1, "new", "new-url", "title", 7, 2)', context), /Storage failed/);
     assert.equal(values.LibEpub7, "old");
     assert.equal(values.LibStoryURL7, "old-url");
@@ -324,7 +324,7 @@ test("library update waits for the browser storage callback", async () => {
     context.chrome.storage.local.set = (items, callback) => {
         finish = () => { Object.assign(values, items); callback(); };
     };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibRenderSavedEpubs = async () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibNotifyLibraryChanged = async () => {}', context);
     let finished = false;
     let update = vm.runInContext('Library.LibHandleUpdate(-1, "epub", "url", "title", -1)', context);
     update.then(() => { finished = true; });
@@ -343,7 +343,7 @@ test("post-save refresh errors identify that the EPUB was saved", async () => {
         readAsDataURL(blob) { this.result = blob; this.onload(); }
     };
     context.chrome.storage.local.set = (items, callback) => { Object.assign(values, items); callback(); };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibRenderSavedEpubs = async () => { throw new Error("Refresh failed"); }', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibNotifyLibraryChanged = async () => { throw new Error("Refresh failed"); }', context);
     await assert.rejects(vm.runInContext('Library.LibHandleUpdate(-1, "epub", "url", "title", -1)', context), /EPUB was saved.*Refresh failed/);
     assert.equal(values.LibEpub0, "epub");
 });
@@ -360,7 +360,7 @@ test("manual EPUB upload normalizes Firefox MIME type and records source chapter
     vm.runInContext(`
         Library.LibShowLoadingText = () => {};
         Library.LibSaveCoverImgInStorage = async () => {};
-        Library.LibRenderSavedEpubs = async () => {};
+        Library.LibNotifyLibraryChanged = async () => {};
         Library.LibGetSourceURL = async () => "source-url";
         Library.LibGetSourceChapterList = async () => ["chapter1", "chapter2"];
         Library.userPreferences = {readingList: {setEpub: (...args) => recordChapter(...args)}};
@@ -379,7 +379,7 @@ test("updates preserve the chapter-count sentinel behavior", async () => {
         readAsDataURL(blob) { this.result = blob; this.onload(); }
     };
     context.chrome.storage.local.set = (items, callback) => { Object.assign(values, items); callback(); };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibRenderSavedEpubs = async () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibNotifyLibraryChanged = async () => {}', context);
     await vm.runInContext('Library.LibHandleUpdate(-1, "epub", "url", "title", 7, 4)', context);
     assert.equal(values.LibNewChapterCount7, 0);
     assert.deepEqual(Array.from(values.LibArray), [7]);
@@ -437,7 +437,7 @@ for (let format of ["legacy", "zip"]) {
             }
         };
         vm.runInContext(`
-            Library.LibRenderSavedEpubs = () => {};
+            Library.LibNotifyLibraryChanged = () => {};
             Library.userPreferences = {loadReadingListFromJson: () => recordReadingList()};
             legacyImport = JSON.stringify({Library: [{LibEpub: "epub", LibStoryURL: "url", LibCover: "cover", LibFilename: "title"}]});
         `, context);
@@ -625,7 +625,7 @@ test("import and update allocate distinct IDs when they overlap", async () => {
             callback();
         }
     };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibRenderSavedEpubs = async () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibSaveCoverImgInStorage = async () => {}; Library.LibNotifyLibraryChanged = async () => {}', context);
     let imported = vm.runInContext('Library.LibImportBook({epub:"imported", storyURL:"import-url", cover:"cover", filename:"import"})', context);
     await new Promise(resolve => setImmediate(resolve));
     let updated = vm.runInContext('Library.LibHandleUpdate(-1, "updated", "update-url", "update", -1)', context);
@@ -1197,7 +1197,7 @@ function setupExport(context, useRealIndex = false) {
             async close() { return "archive"; }
         }
     };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibRenderSavedEpubs = () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibNotifyLibraryChanged = () => {}', context);
     if (!useRealIndex) {
         vm.runInContext('Library.LibGetStorageIDsForWrite = async () => [7]', context);
     }
@@ -1277,7 +1277,7 @@ test("library export waits for the download request before refreshing", async ()
     let started = new Promise(resolve => { context.started = resolve; });
     context.Download.save = async () => new Promise(resolve => { release = resolve; context.started(); });
     context.refresh = () => { refreshed = true; };
-    vm.runInContext("Library.LibRenderSavedEpubs = refresh", context);
+    vm.runInContext("Library.LibNotifyLibraryChanged = refresh", context);
     let operation = vm.runInContext("Library.Libexportall()", context);
     await started;
     assert.equal(refreshed, false);
@@ -1292,7 +1292,7 @@ test("library export propagates a failed download without refreshing", async () 
     let refreshed = false;
     context.Download.save = async () => { throw new Error("Download failed"); };
     context.refresh = () => { refreshed = true; };
-    vm.runInContext("Library.LibRenderSavedEpubs = refresh", context);
+    vm.runInContext("Library.LibNotifyLibraryChanged = refresh", context);
     await assert.rejects(vm.runInContext("Library.Libexportall()", context), /Download failed/);
     assert.equal(refreshed, false);
 });
@@ -1300,7 +1300,7 @@ test("library export propagates a failed download without refreshing", async () 
 test("library export identifies refresh failure after download request returned", async () => {
     let {context} = createLibraryContext({LibEpub7: "epub"});
     let {downloads} = setupExport(context);
-    vm.runInContext('Library.LibRenderSavedEpubs = async () => { throw new Error("Refresh failed"); }', context);
+    vm.runInContext('Library.LibNotifyLibraryChanged = async () => { throw new Error("Refresh failed"); }', context);
     await assert.rejects(vm.runInContext("Library.Libexportall()", context), /download request returned.*refresh failed.*Refresh failed/);
     assert.deepEqual(downloads, [["archive", "Libraryexport.zip"]]);
 });
@@ -1744,7 +1744,7 @@ test("shelf drag reorder moves IDs and persists the new order", async () => {
     let values = {LibArray: ["7", "8", "9"]};
     let {context} = createLibraryContext(values);
     context.chrome.storage.local.set = (items, callback) => { Object.assign(values, items); callback(); };
-    vm.runInContext("Library.LibRenderSavedEpubs = async () => {}", context);
+    vm.runInContext("Library.LibNotifyLibraryChanged = async () => {}", context);
     await vm.runInContext('Library.LibMoveShelfBook("7", "9")', context);
     assert.deepEqual(values.LibArray, ["8", "9", "7"]);
 });

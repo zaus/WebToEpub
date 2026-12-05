@@ -100,6 +100,15 @@ main {
 	opacity: 0.5;
 }
 
+.librarySelection {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--library-border);
+	background: var(--library-panel-alt);
+}
+
 .libraryCoverButton {
 	display: block;
 	width: 100%;
@@ -207,20 +216,63 @@ main {
 	padding: 8px 12px;
 }
 
-#libraryMetadataContent {
-	display: grid;
-	grid-template-columns: 110px 1fr;
-	gap: 8px 16px;
-	margin: 20px 0 0;
+.libraryBatchToolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 12px;
 }
 
-#libraryMetadataContent dt {
+.libraryBatchToolbar button,
+.libraryFileAction,
+.libraryListInput button {
+	min-height: 36px;
+	border: 1px solid var(--library-border);
+	border-radius: 6px;
+	background: var(--library-panel-alt);
+	color: var(--library-text);
+	padding: 7px 10px;
+	cursor: pointer;
+}
+
+.libraryFileAction {
+	display: inline-flex;
+	align-items: center;
+}
+
+.libraryListInput {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 16px;
+}
+
+.libraryListInput textarea,
+#libraryMetadataForm input,
+#libraryMetadataForm textarea {
+	border: 1px solid var(--library-border);
+	border-radius: 6px;
+	background: var(--library-panel);
+	color: var(--library-text);
+	padding: 8px;
+}
+
+#libraryMetadataForm {
+	display: grid;
+	gap: 10px;
+	margin-top: 16px;
+}
+
+#libraryMetadataForm label {
+	display: grid;
+	gap: 4px;
 	font-weight: 700;
 }
 
-#libraryMetadataContent dd {
-	margin: 0;
-	overflow-wrap: anywhere;
+.libraryMetadataActions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
 }
 
 @media (max-width: 540px) {

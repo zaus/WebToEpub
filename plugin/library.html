@@ -33,6 +33,24 @@
 
 	<main>
 		<p id="libraryStatus" role="status" aria-live="polite">Loading library...</p>
+		<progress id="fetchProgress" value="0" max="1" hidden></progress>
+		<span id="progressString" hidden></span>
+		<div class="libraryBatchToolbar" aria-label="Library batch actions">
+			<label><input id="librarySelectAll" type="checkbox"> Select all</label>
+			<button id="libraryUpdateSelected" type="button">Update selected</button>
+			<button id="libraryUpdateAll" type="button">Update all unlocked</button>
+			<button id="libraryDownloadSelected" type="button">Download selected</button>
+			<button id="libraryDeleteSelected" type="button">Delete selected</button>
+			<button id="libraryExport" type="button">Export library</button>
+			<button id="libraryClear" type="button">Clear library</button>
+			<label class="libraryFileAction">Import library<input id="libraryImport" type="file" accept=".zip,.json,.txt" hidden></label>
+			<label class="libraryFileAction">Upload EPUB<input id="libraryUpload" type="file" accept=".epub,application/epub+zip" hidden></label>
+		</div>
+		<label class="libraryListInput">
+			<span>Add one source URL per line</span>
+			<textarea id="librarySourceUrls" rows="3" placeholder="https://..."></textarea>
+			<button id="libraryAddSources" type="button">Acquire URL list</button>
+		</label>
 		<div id="libraryShelf" class="libraryShelf" aria-label="Library books"></div>
 	</main>
 
@@ -41,11 +59,32 @@
 			<h2 id="libraryMetadataTitle">Book metadata</h2>
 			<button id="libraryMetadataClose" type="button">Close</button>
 		</div>
-		<dl id="libraryMetadataContent"></dl>
+		<form id="libraryMetadataForm">
+			<label>Title<input id="libraryMetadataBookTitle" required></label>
+			<label>Author<input id="libraryMetadataAuthor"></label>
+			<label>Language<input id="libraryMetadataLanguage"></label>
+			<label>Subject<textarea id="libraryMetadataSubject" rows="2"></textarea></label>
+			<label>Description<textarea id="libraryMetadataDescription" rows="6"></textarea></label>
+			<label>Publisher<input id="libraryMetadataPublisher"></label>
+			<label>Cover image URL<input id="libraryMetadataCoverUrl" type="url" placeholder="https://..."></label>
+			<label>Story URL<input id="libraryMetadataStoryUrl" type="url" required></label>
+			<label>Filename<input id="libraryMetadataFilename" required></label>
+			<div class="libraryMetadataActions">
+				<button id="libraryMetadataSave" type="submit">Save</button>
+				<button id="libraryMetadataCancel" type="button">Cancel</button>
+			</div>
+		</form>
 	</dialog>
 
+	<script src="@zip.js/zip.js/dist/zip-no-worker.min.js"></script>
+	<script src="js/ReadingList.js"></script>
+	<script src="js/ProgressBar.js"></script>
+	<script src="js/EpubMetaInfo.js"></script>
+	<script src="js/EpubItem.js"></script>
+	<script src="js/EpubPacker.js"></script>
 	<script src="js/BrowserEpubStorage.js"></script>
 	<script src="js/ExternalEpubStorage.js"></script>
+	<script src="js/Library.js"></script>
 	<script src="js/LibraryPage.js"></script>
 </body>
 </html>

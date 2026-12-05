@@ -6,34 +6,45 @@ class LibraryPage {
         this.status = document.getElementById("libraryStatus");
         this.sort = document.getElementById("librarySort");
         this.dialog = document.getElementById("libraryMetadataDialog");
-        this.metadataContent = document.getElementById("libraryMetadataContent");
+        this.form = document.getElementById("libraryMetadataForm");
+        this.selectAll = document.getElementById("librarySelectAll");
         this.draggedId = null;
+        this.activeBook = null;
+        this.selected = new Set();
+        this.readingList = new ReadingList();
+        this.readingList.readFromLocalStorage();
         this.externalStorage = null;
+        this.storageReady = this.initializeExternalStorage();
+        Library.userPreferences = {
+            readingList: this.readingList,
+            LibDownloadEpubAfterUpdate: {value: this.downloadAfterUpdateElement().checked},
+            loadReadingListFromJson: json => {
+                let value = json.ReadingList ?? json;
+                this.readingList.epubs = ReadingList.fromJson(JSON.stringify(value)).epubs;
+                this.readingList.writeToLocalStorage();
+            }
+        };
         this.applyTheme();
+        window.addEventListener("wepub-library-changed", event => {
+            if (event.detail?.state === "busy") {
+                this.status.textContent = "Working...";
+            } else {
+                this.load().catch(error => this.showError(error));
+            }
+        });
+        window.addEventListener("wepub-library-error", event => this.showError(event.detail.error));
+    }
+
+    downloadAfterUpdateElement() {
+        return document.getElementById("libraryDownloadAfterUpdate");
+    }
+
+    applyTheme() {
         this.read("themeColor").then(items => {
             let theme = items.themeColor || "";
             document.documentElement.dataset.libraryTheme = theme === "LightMode"
                 ? "light"
                 : theme === "DarkMode" ? "dark" : "";
-        }).catch(() => {});
-        this.read("ExternalEpubStorage").then(items => {
-            if (items.ExternalEpubStorage?.enabled) {
-                this.externalStorage = new ExternalEpubStorage();
-            }
-        }).catch(() => {});
-    }
-
-    applyTheme() {
-        let autoDark = document.getElementById("autoDark");
-        let alwaysDark = document.getElementById("alwaysDark");
-        if (autoDark) {
-            autoDark.disabled = false;
-        }
-        if (alwaysDark) {
-            alwaysDark.disabled = true;
-        }
-        this.read("themeColor").then(items => {
-            let theme = items.themeColor || "";
             let autoDark = document.getElementById("autoDark");
             let alwaysDark = document.getElementById("alwaysDark");
             if (autoDark) {
@@ -42,55 +53,47 @@ class LibraryPage {
             if (alwaysDark) {
                 alwaysDark.disabled = theme !== "DarkMode";
             }
-            document.documentElement.dataset.libraryTheme = theme === "LightMode"
-                ? "light"
-                : theme === "DarkMode" ? "dark" : "";
         }).catch(() => {});
+    }
+
+    async initializeExternalStorage() {
+        let items = await this.read("ExternalEpubStorage");
+        if (items.ExternalEpubStorage?.enabled) {
+            this.externalStorage = new ExternalEpubStorage();
+            Library.epubStorage = this.externalStorage;
+        }
     }
 
     read(keys) {
         return new Promise((resolve, reject) => {
-            chrome.storage.local.get(keys, items => {
-                if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                    return;
-                }
-                resolve(items);
-            });
+            chrome.storage.local.get(keys, items => chrome.runtime.lastError
+                ? reject(new Error(chrome.runtime.lastError.message))
+                : resolve(items));
         });
     }
 
     write(items) {
         return new Promise((resolve, reject) => {
-            chrome.storage.local.set(items, () => {
-                if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                    return;
-                }
-                resolve();
-            });
+            chrome.storage.local.set(items, () => chrome.runtime.lastError
+                ? reject(new Error(chrome.runtime.lastError.message))
+                : resolve());
         });
     }
 
     remove(keys) {
         return new Promise((resolve, reject) => {
-            chrome.storage.local.remove(keys, () => {
-                if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                    return;
-                }
-                resolve();
-            });
+            chrome.storage.local.remove(keys, () => chrome.runtime.lastError
+                ? reject(new Error(chrome.runtime.lastError.message))
+                : resolve());
         });
     }
 
     async load() {
+        await this.storageReady;
         let items = await this.read(null);
         let ids = Array.isArray(items.LibArray)
             ? items.LibArray.map(String)
-            : Object.keys(items)
-                .filter(key => key.startsWith("LibEpub"))
-                .map(key => key.slice("LibEpub".length));
+            : Object.keys(items).filter(key => key.startsWith("LibEpub")).map(key => key.slice("LibEpub".length));
         let books = ids.map(id => ({
             id,
             title: items["LibFilename" + id] || "Book " + id,
@@ -104,9 +107,8 @@ class LibraryPage {
         } else if (this.sort.value === "new") {
             books.sort((a, b) => b.count - a.count);
         }
-        this.status.textContent = books.length === 1
-            ? "1 book"
-            : books.length + " books";
+        this.status.textContent = books.length === 1 ? "1 book" : books.length + " books";
+        this.selectAll.checked = books.length > 0 && books.every(book => this.selected.has(book.id));
         this.render(books);
     }
 
@@ -118,10 +120,21 @@ class LibraryPage {
             card.dataset.bookId = book.id;
             card.draggable = this.sort.value === "manual";
 
+            let selection = document.createElement("label");
+            selection.className = "librarySelection";
+            let checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = this.selected.has(book.id);
+            checkbox.setAttribute("aria-label", "Select " + book.title);
+            checkbox.addEventListener("change", () => {
+                checkbox.checked ? this.selected.add(book.id) : this.selected.delete(book.id);
+            });
+            selection.append(checkbox, document.createTextNode(" Select"));
+
             let coverButton = document.createElement("button");
             coverButton.type = "button";
             coverButton.className = "libraryCoverButton";
-            coverButton.setAttribute("aria-label", "View metadata for " + book.title);
+            coverButton.setAttribute("aria-label", "Edit " + book.title);
             let cover = document.createElement("img");
             cover.alt = book.title + " cover";
             cover.src = book.cover;
@@ -137,41 +150,45 @@ class LibraryPage {
             let count = document.createElement("p");
             count.className = "libraryCount";
             count.textContent = book.count > 0 ? book.count + " new chapters" : "";
-
             let actions = document.createElement("div");
             actions.className = "libraryActions";
+            actions.appendChild(this.actionButton("Update", () => this.queueAcquisition([{id: book.id, url: book.url, action: "update"}])));
+            actions.appendChild(this.actionButton("Preview", () => this.queueAcquisition([{id: book.id, url: book.url, action: "preview"}])));
+            actions.appendChild(this.actionButton("Open source", () => chrome.tabs.create({url: book.url})));
             actions.appendChild(this.actionButton("Download", () => this.download(book)));
             actions.appendChild(this.actionButton(book.locked ? "Unlock" : "Lock", async () => {
-                await this.write({["LibLocked" + book.id]: !book.locked});
+                await Library.LibToggleLock(null, book.id);
                 await this.load();
             }, book.locked));
             actions.appendChild(this.actionButton("Metadata", () => this.showMetadata(book)));
-            actions.appendChild(this.actionButton("Delete", async () => {
-                if (!window.confirm("Delete " + book.title + " from the library?")) {
+            let mergeInput = document.createElement("input");
+            mergeInput.type = "file";
+            mergeInput.accept = ".epub,application/epub+zip";
+            mergeInput.hidden = true;
+            mergeInput.addEventListener("change", async () => {
+                if (!mergeInput.files[0]) {
                     return;
                 }
-                await this.deleteBook(book);
+                try {
+                    await Library.LibMergeUpload({dataset: {libepubid: book.id}, files: mergeInput.files});
+                    await this.load();
+                } catch (error) {
+                    this.showError(error);
+                } finally {
+                    mergeInput.value = "";
+                }
+            });
+            actions.appendChild(this.actionButton("Merge EPUB", () => mergeInput.click()));
+            actions.appendChild(mergeInput);
+            actions.appendChild(this.actionButton("Delete", async () => {
+                if (window.confirm("Delete " + book.title + " from the library?")) {
+                    await this.deleteBook(book);
+                }
             }));
 
             body.append(title, count, actions);
-            card.append(coverButton, body);
-            card.addEventListener("dragstart", event => {
-                this.draggedId = book.id;
-                card.classList.add("dragging");
-                event.dataTransfer.effectAllowed = "move";
-            });
-            card.addEventListener("dragend", () => card.classList.remove("dragging"));
-            card.addEventListener("dragover", event => {
-                if (this.sort.value === "manual") {
-                    event.preventDefault();
-                }
-            });
-            card.addEventListener("drop", event => {
-                event.preventDefault();
-                if (this.sort.value === "manual" && this.draggedId) {
-                    this.move(this.draggedId, book.id).catch(error => this.showError(error));
-                }
-            });
+            card.append(selection, coverButton, body);
+            this.bindDrag(card, book.id);
             this.shelf.appendChild(card);
         }
     }
@@ -187,22 +204,71 @@ class LibraryPage {
         return button;
     }
 
-    showMetadata(book) {
-        let rows = [
-            ["Title", book.title],
-            ["Story URL", book.url || "Not set"],
-            ["New chapters", String(book.count)],
-            ["Locked", book.locked ? "Yes" : "No"]
+    bindDrag(card, id) {
+        card.addEventListener("dragstart", event => {
+            this.draggedId = id;
+            card.classList.add("dragging");
+            event.dataTransfer.effectAllowed = "move";
+        });
+        card.addEventListener("dragend", () => card.classList.remove("dragging"));
+        card.addEventListener("dragover", event => {
+            if (this.sort.value === "manual") {
+                event.preventDefault();
+            }
+        });
+        card.addEventListener("drop", event => {
+            event.preventDefault();
+            if (this.sort.value === "manual" && this.draggedId) {
+                this.move(this.draggedId, id).catch(error => this.showError(error));
+            }
+        });
+    }
+
+    async showMetadata(book) {
+        this.activeBook = book;
+        let metadata = await Library.LibGetMetadata(book.id);
+        let values = [
+            metadata[0] || book.title,
+            metadata[1] || "",
+            metadata[2] || "",
+            metadata[3] || "",
+            metadata[4] || "",
+            metadata[5] || "",
+            "",
+            book.url,
+            book.title
         ];
-        this.metadataContent.replaceChildren();
-        for (let [label, value] of rows) {
-            let term = document.createElement("dt");
-            term.textContent = label;
-            let description = document.createElement("dd");
-            description.textContent = value;
-            this.metadataContent.append(term, description);
-        }
+        let ids = [
+            "libraryMetadataBookTitle", "libraryMetadataAuthor", "libraryMetadataLanguage",
+            "libraryMetadataSubject", "libraryMetadataDescription", "libraryMetadataPublisher",
+            "libraryMetadataCoverUrl", "libraryMetadataStoryUrl", "libraryMetadataFilename"
+        ];
+        ids.forEach((id, index) => { document.getElementById(id).value = values[index]; });
         this.dialog.showModal();
+    }
+
+    async saveMetadata() {
+        if (!this.activeBook) {
+            return;
+        }
+        let id = this.activeBook.id;
+        let fields = {
+            LibTitleInput: document.getElementById("libraryMetadataBookTitle").value,
+            LibAuthorInput: document.getElementById("libraryMetadataAuthor").value,
+            LibLanguageInput: document.getElementById("libraryMetadataLanguage").value,
+            LibSubjectInput: document.getElementById("libraryMetadataSubject").value,
+            LibDescriptionInput: document.getElementById("libraryMetadataDescription").value,
+            LibPublisherInput: document.getElementById("libraryMetadataPublisher").value,
+            LibCoverImageUrlInput: document.getElementById("libraryMetadataCoverUrl").value
+        };
+        await Library.LibSaveMetadataChangeQueued(id, fields);
+        await this.write({
+            ["LibStoryURL" + id]: document.getElementById("libraryMetadataStoryUrl").value,
+            ["LibFilename" + id]: document.getElementById("libraryMetadataFilename").value
+        });
+        this.dialog.close();
+        this.activeBook = null;
+        await this.load();
     }
 
     async move(fromId, toId) {
@@ -222,46 +288,172 @@ class LibraryPage {
     }
 
     async deleteBook(book) {
-        let items = await this.read("LibArray");
-        let ids = Array.isArray(items.LibArray) ? items.LibArray.map(String) : [];
-        if (this.externalStorage) {
-            await this.externalStorage.remove(book.id);
-        }
-        await this.write({LibArray: ids.filter(id => id !== book.id)});
-        await this.remove([
-            "LibEpub" + book.id,
-            "LibStoryURL" + book.id,
-            "LibFilename" + book.id,
-            "LibCover" + book.id,
-            "LibNewChapterCount" + book.id,
-            "LibLocked" + book.id
-        ]);
+        await Library.LibDeleteEpub({dataset: {libepubid: book.id}});
+        this.selected.delete(book.id);
         await this.load();
     }
 
     async download(book) {
-        let epub;
-        if (this.externalStorage) {
-            epub = await this.externalStorage.get(book.id);
+        let epub = await Library.epubStorage.get(book.id);
+        if (epub == null) {
+            throw new Error("EPUB not found in library storage.");
+        }
+        let blob = await Library.LibConvertDataUrlToBlob(epub);
+        this.downloadBlob(blob, (book.title || "Book") + ".epub");
+        await Library.LibRemoveFromStorage(["LibNewChapterCount" + book.id]);
+        await this.load();
+    }
+
+    selectedBooks() {
+        return [...this.selected];
+    }
+
+    async selectAll(checked) {
+        this.selected.clear();
+        if (checked) {
+            for (let input of await this.read("LibArray").then(items => items.LibArray ?? [])) {
+                this.selected.add(String(input));
+            }
+        }
+        await this.load();
+    }
+
+    async selectedBookData() {
+        let items = await this.read(null);
+        return this.selectedBooks().map(id => ({
+            id,
+            url: items["LibStoryURL" + id] || "",
+            title: items["LibFilename" + id] || "Book " + id,
+            locked: items["LibLocked" + id] === true
+        }));
+    }
+
+    async updateSelected(includeLocked) {
+        let books = await this.selectedBookData();
+        if (!includeLocked) {
+            books = books.filter(book => !book.locked);
+        }
+        if (books.length === 0) {
+            throw new Error("Select one or more library entries first.");
+        }
+        await this.queueAcquisition(books.map(book => ({id: book.id, url: book.url, action: "update"})));
+    }
+
+    async updateAllUnlocked() {
+        let items = await this.read(null);
+        let ids = (items.LibArray ?? []).map(String).filter(id => items["LibLocked" + id] !== true);
+        await this.queueAcquisition(ids.map(id => ({id, url: items["LibStoryURL" + id] || "", action: "update"})));
+    }
+
+    async queueAcquisition(tasks) {
+        tasks = tasks.filter(task => /^https?:\/\//.test(task.url));
+        if (tasks.length === 0) {
+            throw new Error("No valid source URL is available.");
+        }
+        await this.write({WepubAcquisitionTasks: tasks});
+        await chrome.tabs.create({url: chrome.runtime.getURL("popup.html") + "?task=1"});
+    }
+
+    async downloadSelected() {
+        let books = await this.selectedBookData();
+        if (books.length === 0) {
+            throw new Error("Select one or more library entries first.");
+        }
+        for (let book of books) {
+            await this.download(book);
+        }
+    }
+
+    async deleteSelected() {
+        let books = await this.selectedBookData();
+        if (books.length === 0) {
+            throw new Error("Select one or more library entries first.");
+        }
+        if (!window.confirm("Delete " + books.length + " selected entries?")) {
+            return;
+        }
+        for (let book of books) {
+            await this.deleteBook(book);
+        }
+    }
+
+    async clearLibrary() {
+        let items = await this.read(null);
+        let ids = (items.LibArray ?? []).map(String);
+        if (!window.confirm("Delete all " + ids.length + " library entries?")) {
+            return;
+        }
+        for (let id of ids) {
+            await Library.LibDeleteEpub({dataset: {libepubid: id}});
+        }
+        await this.load();
+    }
+
+    async exportLibrary() {
+        let items = await this.read(null);
+        let ids = (items.LibArray ?? []).map(String);
+        let writer = new zip.ZipWriter(new zip.BlobWriter("application/zip"), {useWebWorkers: false, compressionMethod: 8});
+        await writer.add("LibraryVersion.txt", new zip.TextReader("2"));
+        await writer.add("LibraryCountEntries.txt", new zip.TextReader(String(ids.length)));
+        for (let index = 0; index < ids.length; index++) {
+            let id = ids[index];
+            let epub = await Library.epubStorage.get(id);
+            if (epub == null) {
+                throw new Error("EPUB not found in library storage for book " + id + ".");
+            }
+            for (let [key, value] of Object.entries({
+                LibCover: items["LibCover" + id] ?? "",
+                LibEpub: epub,
+                LibFilename: items["LibFilename" + id] ?? "",
+                LibStoryURL: items["LibStoryURL" + id] ?? "",
+                LibNewChapterCount: String(items["LibNewChapterCount" + id] ?? "0")
+            })) {
+                await writer.add("Library/" + index + "/" + key, new zip.TextReader(value));
+            }
+        }
+        await writer.add("ReadingList.json", new zip.TextReader(JSON.stringify({ReadingList: JSON.parse(this.readingList.toJson())})));
+        let blob = await writer.close();
+        this.downloadBlob(blob, "Libraryexport.zip");
+    }
+
+    async importLibrary(file) {
+        if (!file) {
+            return;
+        }
+        if (/\.zip$/i.test(file.name)) {
+            await Library.LibFileReaderloadImport(file);
         } else {
-            let items = await this.read("LibEpub" + book.id);
-            epub = items["LibEpub" + book.id];
+            let text = await file.text();
+            await Library.LibFileReaderloadImportLegacy(text);
         }
-        if (!epub) {
-            throw new Error("EPUB not found in browser storage.");
+        await this.load();
+    }
+
+    async uploadEpub(file) {
+        if (!file) {
+            return;
         }
-        let base64 = epub.startsWith("data:application/epub+zip;base64,")
-            ? epub.slice("data:application/epub+zip;base64,".length)
-            : epub;
-        let binary = atob(base64);
-        let bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-        let blob = new Blob([bytes], {type: "application/epub+zip"});
+        await Library.LibHandleUpdate(-1, file, "", file.name.replace(/\.epub$/i, ""), -1);
+        await this.load();
+    }
+
+    async acquireUrls() {
+        let urls = document.getElementById("librarySourceUrls").value
+            .split(/\r?\n/).map(value => value.trim()).filter(value => URL.canParse(value));
+        await this.queueAcquisition(urls.map(url => ({url, action: "acquire"})));
+    }
+
+    downloadBlob(blob, filename) {
         let url = URL.createObjectURL(blob);
         let link = document.createElement("a");
         link.href = url;
-        link.download = (book.title || "Book") + ".epub";
+        link.download = filename;
         link.click();
         URL.revokeObjectURL(url);
+    }
+
+    async closeAfterDownload(blob, filename) {
+        this.downloadBlob(blob, filename);
     }
 
     showError(error) {
@@ -270,23 +462,40 @@ class LibraryPage {
 }
 
 let libraryPage = new LibraryPage();
-document.getElementById("libraryMetadataClose").addEventListener("click", () => libraryPage.dialog.close());
-document.getElementById("librarySort").addEventListener("change", () => libraryPage.load().catch(error => libraryPage.showError(error)));
-libraryPage.load().catch(error => libraryPage.showError(error));
+let byId = id => document.getElementById(id);
+byId("libraryMetadataClose").addEventListener("click", () => libraryPage.dialog.close());
+byId("libraryMetadataCancel").addEventListener("click", () => libraryPage.dialog.close());
+byId("libraryMetadataForm").addEventListener("submit", event => {
+    event.preventDefault();
+    libraryPage.saveMetadata().catch(error => libraryPage.showError(error));
+});
+byId("librarySort").addEventListener("change", () => libraryPage.load().catch(error => libraryPage.showError(error)));
+byId("librarySelectAll").addEventListener("change", event => libraryPage.selectAll(event.target.checked).catch(error => libraryPage.showError(error)));
+byId("libraryUpdateSelected").addEventListener("click", () => libraryPage.updateSelected(true).catch(error => libraryPage.showError(error)));
+byId("libraryUpdateAll").addEventListener("click", () => libraryPage.updateAllUnlocked().catch(error => libraryPage.showError(error)));
+byId("libraryDownloadSelected").addEventListener("click", () => libraryPage.downloadSelected().catch(error => libraryPage.showError(error)));
+byId("libraryDeleteSelected").addEventListener("click", () => libraryPage.deleteSelected().catch(error => libraryPage.showError(error)));
+byId("libraryExport").addEventListener("click", () => libraryPage.exportLibrary().catch(error => libraryPage.showError(error)));
+byId("libraryClear").addEventListener("click", () => libraryPage.clearLibrary().catch(error => libraryPage.showError(error)));
+byId("libraryImport").addEventListener("change", event => libraryPage.importLibrary(event.target.files[0]).catch(error => libraryPage.showError(error)).finally(() => { event.target.value = ""; }));
+byId("libraryUpload").addEventListener("change", event => libraryPage.uploadEpub(event.target.files[0]).catch(error => libraryPage.showError(error)).finally(() => { event.target.value = ""; }));
+byId("libraryAddSources").addEventListener("click", () => libraryPage.acquireUrls().catch(error => libraryPage.showError(error)));
 
-// Preference shared with the acquisition page through the extension's localStorage.
-let downloadAfterUpdate = document.getElementById("libraryDownloadAfterUpdate");
+let downloadAfterUpdate = byId("libraryDownloadAfterUpdate");
 downloadAfterUpdate.checked = window.localStorage.getItem("LibDownloadEpubAfterUpdate") === "true";
-downloadAfterUpdate.addEventListener("change", () =>
-    window.localStorage.setItem("LibDownloadEpubAfterUpdate", String(downloadAfterUpdate.checked)));
+downloadAfterUpdate.addEventListener("change", () => {
+    let enabled = downloadAfterUpdate.checked;
+    window.localStorage.setItem("LibDownloadEpubAfterUpdate", String(enabled));
+    Library.userPreferences.LibDownloadEpubAfterUpdate.value = enabled;
+});
 
-// Acquisition runs on a page of its own and needs the tab to acquire from.
 let sourceTabId = new URLSearchParams(window.location.search).get("id");
-let acquireButton = document.getElementById("libraryAcquire");
+let acquireButton = byId("libraryAcquire");
 if (/^\d+$/.test(sourceTabId ?? "")) {
-    acquireButton.addEventListener("click", () =>
-        chrome.tabs.create({url: chrome.runtime.getURL("popup.html") + "?id=" + sourceTabId}));
+    acquireButton.addEventListener("click", () => chrome.tabs.create({url: chrome.runtime.getURL("popup.html") + "?id=" + sourceTabId}));
 } else {
     acquireButton.disabled = true;
     acquireButton.title = "Open the extension from the page you want to acquire.";
 }
+
+libraryPage.load().catch(error => libraryPage.showError(error));
