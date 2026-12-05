@@ -213,23 +213,28 @@ class RoyalRoadParser extends Parser {
     // Capture the book's description (as paragraphs) + genres from the raw page. The
     // sanitized DOM the parser later sees has scripts stripped and, on the redesign, no
     // JSON-LD, so this must run on the raw page. `doc` is the already-parsed raw page
-    // (avoids a second parse). Prefers JSON-LD, else locates the full description in the
-    // body by matching og:description as a needle (the redesign's classes are unstable).
+    // (avoids a second parse). Royal Road may expose a teaser in JSON-LD or Open Graph
+    // while the page body has the full description, so compare all available sources.
     static extractBookMeta(html, doc) {
         let jsonld = RoyalRoadParser.extractBookInfo(html);
-        let paragraphs = [];
+        let og = doc.querySelector("meta[property='og:description'], meta[name='description']")
+            ?.getAttribute("content") ?? "";
+        let candidates = [];
         if ((jsonld != null) && !util.isNullOrEmpty(jsonld.description)) {
-            paragraphs = RoyalRoadParser.htmlToParagraphs(jsonld.description);
-        } else {
-            let og = doc.querySelector("meta[property='og:description'], meta[name='description']")
-                ?.getAttribute("content") ?? "";
-            let el = RoyalRoadParser.findDescriptionElement(doc, og);
-            if (el != null) {
-                paragraphs = RoyalRoadParser.elementToParagraphs(el);
-            } else if (!util.isNullOrEmpty(og)) {
-                paragraphs = [og.trim()];
-            }
+            candidates.push(RoyalRoadParser.htmlToParagraphs(jsonld.description));
         }
+        let descriptionElement = RoyalRoadParser.findDescriptionElement(doc, og);
+        if (descriptionElement != null) {
+            candidates.push(RoyalRoadParser.elementToParagraphs(descriptionElement));
+        }
+        if (!util.isNullOrEmpty(og)) {
+            candidates.push([og.trim()]);
+        }
+        // Some Royal Road responses provide the long blurb in the page and a shorter
+        // teaser in JSON-LD or Open Graph. Keep the fullest candidate rather than the
+        // first source merely because it is machine-readable.
+        let paragraphs = candidates.reduce((longest, candidate) =>
+            candidate.join("\n\n").length > longest.join("\n\n").length ? candidate : longest, []);
         // Redesign links each genre/tag to /fictions/search?tagsAdd=...; the legacy
         // markup used a.fiction-tag.
         let genres = [...doc.querySelectorAll("a.fiction-tag, a[href*='tagsAdd=']")]
