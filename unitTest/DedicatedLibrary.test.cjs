@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.80");
+    assert.equal(manifest.version, "1.0.14.82");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     assert.match(css, /grid-template-columns/);
@@ -20,11 +20,18 @@ test("library is a separate full page with its own stylesheet and script", () =>
     assert.match(css, /data-library-theme="dark"/);
     assert.match(script, /themeColor/);
     assert.match(script, /draggedId/);
+    assert.match(library, /Autodownload New Chaps/);
+    assert.match(library, /<fieldset title="Actions apply only to checked books">/);
+    assert.match(library, /<fieldset title="Actions apply to the library collection">/);
+    assert.match(library, /<fieldset title="Add books to the library">/);
     assert.match(script, /updateSelected/);
     assert.match(script, /exportLibrary/);
     assert.match(script, /importLibrary/);
     assert.match(script, /saveMetadata/);
     assert.match(script, /queueAcquisition/);
+    assert.match(script, /splitButton/);
+    assert.match(script, /Library\.LibGetMetadata/);
+    assert.match(script, /window\.confirm/);
     assert.doesNotMatch(pluginFile("js", "Library.js"), /LibRenderSavedEpubs|AppendHtmlInDiv|LibOpenShelfMetadata|static async LibEditMetadata\(/);
 });
 

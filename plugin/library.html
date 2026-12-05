@@ -10,17 +10,16 @@
 </head>
 <body>
 	<header class="libraryHeader">
-		<div>
+		<hgroup>
 			<p class="libraryEyebrow">WebToEpub</p>
 			<h1>Library</h1>
-		</div>
+		</hgroup>
 		<div class="libraryControls">
-			<label class="libraryCheck">
+			<label class="libraryCheck" title="Download EPUBs after new chapters are added automatically">
 				<input id="libraryDownloadAfterUpdate" type="checkbox">
-				<span>Download EPUBs after new chapters are added automatically</span>
+				<span>Autodownload New Chaps</span>
 			</label>
-			<button id="libraryAcquire" type="button">Acquire a book from the original page</button>
-			<label>
+			<label class="librarySort">
 				<span>Sort</span>
 				<select id="librarySort">
 					<option value="manual">Manual order</option>
@@ -36,21 +35,31 @@
 		<progress id="fetchProgress" value="0" max="1" hidden></progress>
 		<span id="progressString" hidden></span>
 		<div class="libraryBatchToolbar" aria-label="Library batch actions">
-			<label><input id="librarySelectAll" type="checkbox"> Select all</label>
-			<button id="libraryUpdateSelected" type="button">Update selected</button>
-			<button id="libraryUpdateAll" type="button">Update all unlocked</button>
-			<button id="libraryDownloadSelected" type="button">Download selected</button>
-			<button id="libraryDeleteSelected" type="button">Delete selected</button>
-			<button id="libraryExport" type="button">Export library</button>
-			<button id="libraryClear" type="button">Clear library</button>
-			<label class="libraryFileAction">Import library<input id="libraryImport" type="file" accept=".zip,.json,.txt" hidden></label>
-			<label class="libraryFileAction">Upload EPUB<input id="libraryUpload" type="file" accept=".epub,application/epub+zip" hidden></label>
+			<fieldset title="Actions apply only to checked books">
+				<legend>Selected</legend>
+				<label><input id="librarySelectAll" type="checkbox"> Select all</label>
+				<button id="libraryUpdateSelected" type="button" title="Queue updates for checked books">Update</button>
+				<button id="libraryDownloadSelected" type="button" title="Download copies of the checked books">Download</button>
+				<button id="libraryDeleteSelected" type="button" title="Remove the checked books after confirmation">Delete</button>
+			</fieldset>
+			<fieldset title="Actions apply to the library collection">
+				<legend>Library</legend>
+				<button id="libraryUpdateAll" type="button" title="Queue updates for every unlocked book">Update all unlocked</button>
+				<button id="libraryExport" type="button" title="Download an archive of library books and metadata">Export library</button>
+				<label class="libraryFileAction" title="Import a WebToEpub library archive or legacy options file">Import library<input id="libraryImport" type="file" accept=".zip,.json,.txt" hidden></label>
+				<button id="libraryClear" type="button" title="Delete every library entry after confirmation">Clear library</button>
+			</fieldset>
+			<fieldset title="Add books to the library">
+				<legend>Acquire</legend>
+				<label class="libraryListInput">
+					<span class="visuallyHidden">Source URLs, one per line</span>
+					<textarea id="librarySourceUrls" rows="2" placeholder="One source URL per line" title="Enter one source URL per line"></textarea>
+				</label>
+				<button id="libraryAddSources" type="button" title="Open acquisition and process all listed source URLs">From URLs</button>
+				<button id="libraryAcquire" type="button" title="Acquire a book from the page where the extension was opened">Original page</button>
+				<label class="libraryFileAction" title="Upload an existing EPUB into the library">Upload EPUB<input id="libraryUpload" type="file" accept=".epub,application/epub+zip" hidden></label>
+			</fieldset>
 		</div>
-		<label class="libraryListInput">
-			<span>Add one source URL per line</span>
-			<textarea id="librarySourceUrls" rows="3" placeholder="https://..."></textarea>
-			<button id="libraryAddSources" type="button">Acquire URL list</button>
-		</label>
 		<div id="libraryShelf" class="libraryShelf" aria-label="Library books"></div>
 	</main>
 

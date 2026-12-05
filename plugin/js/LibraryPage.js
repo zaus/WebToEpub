@@ -94,13 +94,22 @@ class LibraryPage {
         let ids = Array.isArray(items.LibArray)
             ? items.LibArray.map(String)
             : Object.keys(items).filter(key => key.startsWith("LibEpub")).map(key => key.slice("LibEpub".length));
-        let books = ids.map(id => ({
-            id,
-            title: items["LibFilename" + id] || "Book " + id,
-            url: items["LibStoryURL" + id] || "",
-            cover: items["LibCover" + id] || "",
-            count: parseInt(items["LibNewChapterCount" + id] || "0", 10),
-            locked: items["LibLocked" + id] === true
+        let books = await Promise.all(ids.map(async id => {
+            let metadata = [];
+            try {
+                metadata = await Library.LibGetMetadata(id);
+            } catch {
+                // Keep browser metadata usable when an EPUB is temporarily unavailable.
+            }
+            return {
+                id,
+                title: metadata[0] || items["LibFilename" + id] || "Book " + id,
+                filename: items["LibFilename" + id] || "Book " + id,
+                url: items["LibStoryURL" + id] || "",
+                cover: items["LibCover" + id] || "",
+                count: parseInt(items["LibNewChapterCount" + id] || "0", 10),
+                locked: items["LibLocked" + id] === true
+            };
         }));
         if (this.sort.value === "title") {
             books.sort((a, b) => a.title.localeCompare(b.title));
@@ -108,7 +117,7 @@ class LibraryPage {
             books.sort((a, b) => b.count - a.count);
         }
         this.status.textContent = books.length === 1 ? "1 book" : books.length + " books";
-        this.selectAll.checked = books.length > 0 && books.every(book => this.selected.has(book.id));
+        this.updateSelectionSummary();
         this.render(books);
     }
 
@@ -128,8 +137,10 @@ class LibraryPage {
             checkbox.setAttribute("aria-label", "Select " + book.title);
             checkbox.addEventListener("change", () => {
                 checkbox.checked ? this.selected.add(book.id) : this.selected.delete(book.id);
+                card.classList.toggle("selected", checkbox.checked);
+                this.updateSelectionSummary();
             });
-            selection.append(checkbox, document.createTextNode(" Select"));
+            selection.appendChild(checkbox);
 
             let coverButton = document.createElement("button");
             coverButton.type = "button";
@@ -143,24 +154,18 @@ class LibraryPage {
 
             let body = document.createElement("div");
             body.className = "libraryCardBody";
+            let titleRow = document.createElement("div");
+            titleRow.className = "libraryTitleRow";
             let title = document.createElement("h2");
             title.className = "libraryTitle";
             title.title = book.title;
             title.textContent = book.title;
+            titleRow.append(selection, title);
             let count = document.createElement("p");
             count.className = "libraryCount";
             count.textContent = book.count > 0 ? book.count + " new chapters" : "";
             let actions = document.createElement("div");
             actions.className = "libraryActions";
-            actions.appendChild(this.actionButton("Update", () => this.queueAcquisition([{id: book.id, url: book.url, action: "update"}])));
-            actions.appendChild(this.actionButton("Preview", () => this.queueAcquisition([{id: book.id, url: book.url, action: "preview"}])));
-            actions.appendChild(this.actionButton("Open source", () => chrome.tabs.create({url: book.url})));
-            actions.appendChild(this.actionButton("Download", () => this.download(book)));
-            actions.appendChild(this.actionButton(book.locked ? "Unlock" : "Lock", async () => {
-                await Library.LibToggleLock(null, book.id);
-                await this.load();
-            }, book.locked));
-            actions.appendChild(this.actionButton("Metadata", () => this.showMetadata(book)));
             let mergeInput = document.createElement("input");
             mergeInput.type = "file";
             mergeInput.accept = ".epub,application/epub+zip";
@@ -178,16 +183,36 @@ class LibraryPage {
                     mergeInput.value = "";
                 }
             });
-            actions.appendChild(this.actionButton("Merge EPUB", () => mergeInput.click()));
+            actions.appendChild(this.splitButton(
+                "Update",
+                () => this.queueAcquisition([{id: book.id, url: book.url, action: "update"}]),
+                [
+                    ["Metadata", () => this.showMetadata(book)],
+                    [book.locked ? "Unlock" : "Lock", async () => {
+                        await Library.LibToggleLock(null, book.id);
+                        await this.load();
+                    }],
+                    ["Merge EPUB", () => mergeInput.click()],
+                    ["Delete", async () => {
+                        if (window.confirm("Delete \"" + book.title + "\" from the library?")) {
+                            await this.deleteBook(book);
+                        }
+                    }]
+                ]
+            ));
+            actions.appendChild(this.splitButton(
+                "Preview",
+                () => this.queueAcquisition([{id: book.id, url: book.url, action: "preview"}]),
+                [
+                    ["Go to Source", () => chrome.tabs.create({url: book.url})],
+                    ["Download", () => this.download(book)]
+                ]
+            ));
             actions.appendChild(mergeInput);
-            actions.appendChild(this.actionButton("Delete", async () => {
-                if (window.confirm("Delete " + book.title + " from the library?")) {
-                    await this.deleteBook(book);
-                }
-            }));
 
-            body.append(title, count, actions);
-            card.append(selection, coverButton, body);
+            body.append(titleRow, count, actions);
+            card.classList.toggle("selected", this.selected.has(book.id));
+            card.append(coverButton, body);
             this.bindDrag(card, book.id);
             this.shelf.appendChild(card);
         }
@@ -202,6 +227,28 @@ class LibraryPage {
         }
         button.addEventListener("click", () => Promise.resolve(handler(button)).catch(error => this.showError(error)));
         return button;
+    }
+
+    splitButton(primaryLabel, primaryHandler, secondaryActions) {
+        let group = document.createElement("span");
+        group.className = "librarySplitAction";
+        let primary = this.actionButton(primaryLabel, primaryHandler);
+        let menu = document.createElement("details");
+        menu.className = "libraryActionMenu";
+        let toggle = document.createElement("summary");
+        toggle.setAttribute("aria-label", primaryLabel + " more actions");
+        toggle.textContent = "▾";
+        let list = document.createElement("div");
+        list.className = "libraryActionMenuItems";
+        for (let [label, handler] of secondaryActions) {
+            list.appendChild(this.actionButton(label, async () => {
+                menu.open = false;
+                await handler();
+            }));
+        }
+        menu.append(toggle, list);
+        group.append(primary, menu);
+        return group;
     }
 
     bindDrag(card, id) {
@@ -236,7 +283,7 @@ class LibraryPage {
             metadata[5] || "",
             "",
             book.url,
-            book.title
+            book.filename || book.title
         ];
         let ids = [
             "libraryMetadataBookTitle", "libraryMetadataAuthor", "libraryMetadataLanguage",
@@ -299,13 +346,18 @@ class LibraryPage {
             throw new Error("EPUB not found in library storage.");
         }
         let blob = await Library.LibConvertDataUrlToBlob(epub);
-        this.downloadBlob(blob, (book.title || "Book") + ".epub");
+        this.downloadBlob(blob, (book.filename || book.title || "Book") + ".epub");
         await Library.LibRemoveFromStorage(["LibNewChapterCount" + book.id]);
         await this.load();
     }
 
     selectedBooks() {
         return [...this.selected];
+    }
+
+    updateSelectionSummary() {
+        let cardIds = [...document.querySelectorAll(".libraryCard")].map(card => card.dataset.bookId);
+        this.selectAll.checked = cardIds.length > 0 && cardIds.every(id => this.selected.has(id));
     }
 
     async selectAll(checked) {
@@ -324,6 +376,7 @@ class LibraryPage {
             id,
             url: items["LibStoryURL" + id] || "",
             title: items["LibFilename" + id] || "Book " + id,
+            filename: items["LibFilename" + id] || "Book " + id,
             locked: items["LibLocked" + id] === true
         }));
     }
