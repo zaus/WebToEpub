@@ -420,16 +420,15 @@ for (let format of ["legacy", "zip"]) {
         context.zip = {
             BlobReader: class {},
             TextWriter: class {},
+            Data64URIWriter: class {},
             ZipReader: class {
                 async getEntries() {
                     let contents = {
-                        "LibraryVersion.txt": "2",
+                        "LibraryVersion.txt": "3",
                         "LibraryCountEntries.txt": "1",
-                        "Library/0/LibCover": "cover",
-                        "Library/0/LibEpub": "epub",
-                        "Library/0/LibFilename": "title",
-                        "Library/0/LibStoryURL": "url",
-                        "Library/0/LibNewChapterCount": "0",
+                        "Library/0_title/metadata.json": JSON.stringify({epubFile: "title.epub", coverFile: "cover.jpg", filename: "title", sourceUrl: "url", newChapterCount: "0"}),
+                        "Library/0_title/cover.jpg": "cover",
+                        "Library/0_title/title.epub": "epub",
                         "ReadingList.json": "{}"
                     };
                     return Object.entries(contents).map(([filename, value]) => ({filename, getData: async () => value}));
@@ -466,11 +465,17 @@ for (let format of ["legacy", "zip"]) {
         context.zip = {
             BlobReader: class {},
             TextWriter: class {},
+            Data64URIWriter: class {},
             ZipReader: class {
                 async getEntries() {
-                    let names = ["LibraryVersion.txt", "LibraryCountEntries.txt", "Library/0/LibCover", "Library/0/LibEpub",
-                        "Library/0/LibFilename", "Library/0/LibStoryURL", "Library/0/LibNewChapterCount"];
-                    return names.map(filename => ({filename, getData: async () => filename === "LibraryVersion.txt" ? "2" : "1"}));
+                    let contents = {
+                        "LibraryVersion.txt": "3",
+                        "LibraryCountEntries.txt": "1",
+                        "Library/0_title/metadata.json": JSON.stringify({epubFile: "title.epub", coverFile: "cover.jpg", filename: "title", sourceUrl: "url", newChapterCount: "0"}),
+                        "Library/0_title/cover.jpg": "cover",
+                        "Library/0_title/title.epub": "epub"
+                    };
+                    return Object.entries(contents).map(([filename, value]) => ({filename, getData: async () => value}));
                 }
             }
         };
@@ -504,13 +509,19 @@ for (let format of ["legacy", "zip"]) {
         context.zip = {
             BlobReader: class {},
             TextWriter: class {},
+            Data64URIWriter: class {},
             ZipReader: class {
                 async getEntries() {
-                    let contents = {"LibraryVersion.txt": "2", "LibraryCountEntries.txt": "2", "ReadingList.json": "{}"};
+                    let contents = {"LibraryVersion.txt": "3", "LibraryCountEntries.txt": "2", "ReadingList.json": "{}"};
                     for (let i = 0; i < 2; i++) {
-                        for (let name of ["LibCover", "LibEpub", "LibFilename", "LibStoryURL", "LibNewChapterCount"]) {
-                            contents[`Library/${i}/${name}`] = `${name}${i}`;
-                        }
+                        let filename = `title${i}`;
+                        let folder = `Library/${i}_${filename}`;
+                        contents[`${folder}/metadata.json`] = JSON.stringify({
+                            epubFile: filename + ".epub", coverFile: "cover.jpg", filename,
+                            sourceUrl: `url${i}`, newChapterCount: "0"
+                        });
+                        contents[`${folder}/cover.jpg`] = `LibCover${i}`;
+                        contents[`${folder}/${filename}.epub`] = `LibEpub${i}`;
                     }
                     return Object.entries(contents).map(([filename, value]) => ({filename, getData: async () => value}));
                 }
@@ -539,12 +550,17 @@ for (let format of ["legacy", "zip"]) {
         context.zip = {
             BlobReader: class {},
             TextWriter: class {},
+            Data64URIWriter: class {},
             ZipReader: class {
                 async getEntries() {
-                    let contents = {"LibraryVersion.txt": "2", "LibraryCountEntries.txt": "1", "ReadingList.json": "{}"};
-                    for (let name of ["LibCover", "LibEpub", "LibFilename", "LibStoryURL", "LibNewChapterCount"]) {
-                        contents[`Library/0/${name}`] = name;
-                    }
+                    let contents = {
+                        "LibraryVersion.txt": "3",
+                        "LibraryCountEntries.txt": "1",
+                        "ReadingList.json": "{}",
+                        "Library/0_title/metadata.json": JSON.stringify({epubFile: "title.epub", coverFile: "cover.jpg", filename: "LibFilename", sourceUrl: "LibStoryURL", newChapterCount: "0"}),
+                        "Library/0_title/cover.jpg": "LibCover",
+                        "Library/0_title/title.epub": "LibEpub"
+                    };
                     return Object.entries(contents).map(([filename, value]) => ({filename, getData: async () => value}));
                 }
             }
@@ -1192,12 +1208,13 @@ function setupExport(context, useRealIndex = false) {
     context.zip = {
         BlobWriter: class {},
         TextReader: class { constructor(value) { this.value = value; } },
+        Data64URIReader: class { constructor(value) { this.value = value; } },
         ZipWriter: class {
             async add(name, reader) { entries.push([name, reader.value]); }
             async close() { return "archive"; }
         }
     };
-    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibNotifyLibraryChanged = () => {}', context);
+    vm.runInContext('Library.LibShowLoadingText = () => {}; Library.LibNotifyLibraryChanged = () => {}; Library.LibGetMetadata = async () => ["Book title", "Author", "en", "Subject", "Description", "Publisher"]', context);
     if (!useRealIndex) {
         vm.runInContext('Library.LibGetStorageIDsForWrite = async () => [7]', context);
     }
@@ -1209,9 +1226,12 @@ test("library export reads the selected adapter and preserves archive metadata",
     let {entries, downloads} = setupExport(context);
     vm.runInContext('Library.epubStorage = {get: async id => "adapter:" + id}', context);
     await vm.runInContext("Library.Libexportall()", context);
-    assert.equal(entries.find(([name]) => name === "Library/0/LibEpub")[1], "adapter:7");
-    assert.equal(entries.find(([name]) => name === "Library/0/LibFilename")[1], "title");
-    assert.equal(entries.find(([name]) => name === "Library/0/LibNewChapterCount")[1], "2");
+    assert.equal(entries.find(([name]) => name === "Library/0_title/title.epub")[1], "adapter:7");
+    assert.equal(entries.find(([name]) => name === "Library/0_title/cover.bin")[1], "cover");
+    let metadata = JSON.parse(entries.find(([name]) => name === "Library/0_title/metadata.json")[1]);
+    assert.equal(metadata.title, "Book title");
+    assert.equal(metadata.filename, "title");
+    assert.equal(metadata.newChapterCount, "2");
     assert.deepEqual(JSON.parse(entries.find(([name]) => name === "ReadingList.json")[1]).ReadingList.epubs, [{toc: "url"}]);
     assert.deepEqual(downloads, [["archive", "Libraryexport.zip"]]);
 });
@@ -1265,7 +1285,7 @@ test("library export discovers legacy books without rewriting their index", asyn
     let {entries, downloads} = setupExport(context, true);
     context.chrome.storage.local.set = () => { throw new Error("Unexpected storage write"); };
     await vm.runInContext("Library.Libexportall()", context);
-    assert.equal(entries.find(([name]) => name === "Library/0/LibEpub")[1], "epub");
+    assert.equal(entries.find(([name]) => name === "Library/0_title/title.epub")[1], "epub");
     assert.deepEqual(downloads, [["archive", "Libraryexport.zip"]]);
 });
 

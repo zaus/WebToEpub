@@ -62,8 +62,20 @@ test("real ZIP library export imports EPUB and metadata into a fresh browser lib
     assert.ok(archive instanceof Blob);
     let reader = new zip.ZipReader(new zip.BlobReader(archive), {useWebWorkers: false});
     let entries = await reader.getEntries();
+    let version = entries.find(entry => entry.filename === "LibraryVersion.txt");
     let count = entries.find(entry => entry.filename === "LibraryCountEntries.txt");
+    assert.equal(await version.getData(new zip.TextWriter()), "3");
     assert.equal(await count.getData(new zip.TextWriter()), "1");
+    assert.deepEqual(entries.map(entry => entry.filename).filter(name => name.startsWith("Library/")).sort(), [
+        "Library/0_Test title/Test title.epub",
+        "Library/0_Test title/cover.png",
+        "Library/0_Test title/metadata.json"
+    ]);
+    let archiveMetadata = JSON.parse(await entries.find(entry => entry.filename.endsWith("metadata.json")).getData(new zip.TextWriter()));
+    assert.equal(archiveMetadata.filename, "Test title");
+    assert.equal(archiveMetadata.sourceUrl, "https://example.test/one");
+    assert.equal(archiveMetadata.epubFile, "Test title.epub");
+    assert.equal(archiveMetadata.coverFile, "cover.png");
     await reader.close();
 
     let restored = {LibArray: []};
@@ -109,13 +121,13 @@ async function archiveWithHeaders(headers) {
 
 for (let [label, headers] of [
     ["missing version", [["LibraryCountEntries.txt", "0"]]],
-    ["unsupported version", [["LibraryVersion.txt", "3"], ["LibraryCountEntries.txt", "0"]]],
-    ["missing count", [["LibraryVersion.txt", "2"]]],
-    ["empty count", [["LibraryVersion.txt", "2"], ["LibraryCountEntries.txt", ""]]],
-    ["negative count", [["LibraryVersion.txt", "2"], ["LibraryCountEntries.txt", "-1"]]],
-    ["fractional count", [["LibraryVersion.txt", "2"], ["LibraryCountEntries.txt", "0.5"]]],
-    ["non-numeric count", [["LibraryVersion.txt", "2"], ["LibraryCountEntries.txt", "books"]]],
-    ["unsafe count", [["LibraryVersion.txt", "2"], ["LibraryCountEntries.txt", "9007199254740992"]]]
+    ["unsupported version", [["LibraryVersion.txt", "2"], ["LibraryCountEntries.txt", "0"]]],
+    ["missing count", [["LibraryVersion.txt", "3"]]],
+    ["empty count", [["LibraryVersion.txt", "3"], ["LibraryCountEntries.txt", ""]]],
+    ["negative count", [["LibraryVersion.txt", "3"], ["LibraryCountEntries.txt", "-1"]]],
+    ["fractional count", [["LibraryVersion.txt", "3"], ["LibraryCountEntries.txt", "0.5"]]],
+    ["non-numeric count", [["LibraryVersion.txt", "3"], ["LibraryCountEntries.txt", "books"]]],
+    ["unsafe count", [["LibraryVersion.txt", "3"], ["LibraryCountEntries.txt", "9007199254740992"]]]
 ]) {
     test(`ZIP import rejects ${label} before changing the library`, async () => {
         let values = {LibArray: [7], LibEpub7: "existing"};

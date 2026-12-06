@@ -448,30 +448,9 @@ class LibraryPage {
     }
 
     async exportLibrary() {
-        let items = await this.read(null);
-        let ids = (items.LibArray ?? []).map(String);
-        let writer = new zip.ZipWriter(new zip.BlobWriter("application/zip"), {useWebWorkers: false, compressionMethod: 8});
-        await writer.add("LibraryVersion.txt", new zip.TextReader("2"));
-        await writer.add("LibraryCountEntries.txt", new zip.TextReader(String(ids.length)));
-        for (let index = 0; index < ids.length; index++) {
-            let id = ids[index];
-            let epub = await Library.epubStorage.get(id);
-            if (epub == null) {
-                throw new Error("EPUB not found in library storage for book " + id + ".");
-            }
-            for (let [key, value] of Object.entries({
-                LibCover: items["LibCover" + id] ?? "",
-                LibEpub: epub,
-                LibFilename: items["LibFilename" + id] ?? "",
-                LibStoryURL: items["LibStoryURL" + id] ?? "",
-                LibNewChapterCount: String(items["LibNewChapterCount" + id] ?? "0")
-            })) {
-                await writer.add("Library/" + index + "/" + key, new zip.TextReader(value));
-            }
-        }
-        await writer.add("ReadingList.json", new zip.TextReader(JSON.stringify({ReadingList: JSON.parse(this.readingList.toJson())})));
-        let blob = await writer.close();
-        this.downloadBlob(blob, "Libraryexport.zip");
+        let blob = await Library.LibCreateArchive();
+        let date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        this.downloadBlob(blob, `Libraryexport-${date}.zip`);
     }
 
     async importLibrary(file) {

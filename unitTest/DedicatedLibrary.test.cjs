@@ -30,6 +30,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     assert.match(script, /saveMetadata/);
     assert.match(script, /queueAcquisition/);
     assert.match(script, /splitButton/);
+    assert.match(script, /Library\.LibCreateArchive/);
     assert.match(script, /selectAllInput/);
     assert.doesNotMatch(script, /this\.selectAll =/);
     assert.match(script, /Library\.LibGetMetadata/);

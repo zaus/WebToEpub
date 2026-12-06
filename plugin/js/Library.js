@@ -697,6 +697,7 @@ class Library { // eslint-disable-line no-unused-vars
                 ["LibCover" + id]: book.cover,
                 ["LibFilename" + id]: book.filename,
                 ...(book.newChapterCount == null ? {} : {["LibNewChapterCount" + id]: book.newChapterCount}),
+                ...(book.locked == null ? {} : {["LibLocked" + id]: book.locked === true}),
                 ["LibArray"]: [...ids, id]
             });
         });
@@ -993,47 +994,99 @@ class Library { // eslint-disable-line no-unused-vars
         errors.forEach(error => ErrorLog.showErrorMessage(error));
     }
 
-    static async Libexportall() {
-        Library.LibNotifyLibraryBusy();
-        let CurrentLibKeys = await Library.LibGetStorageIDsForWrite();
-        let metadataKeys = CurrentLibKeys.flatMap(id => [
-            "LibStoryURL" + id, "LibCover" + id, "LibFilename" + id, "LibNewChapterCount" + id
-        ]);
-        let metadata = await Library.LibReadStorageForWrite(metadataKeys);
+    static LibArchiveSafeName(value, fallback = "Untitled") {
+        let name = String(value ?? "")
+            .replace(/[<>:"/\\|?*]/g, " ")
+            .split("").map(character => character.charCodeAt(0) < 32 ? " " : character).join("")
+            .replace(/\s+/g, " ")
+            .trim()
+            .replace(/[. ]+$/, "");
+        return name || fallback;
+    }
 
-        let storyurls = [];
-        for (let i = 0; i < CurrentLibKeys.length; i++) {
-            storyurls[i] = metadata["LibStoryURL" + CurrentLibKeys[i]];
+    static LibArchiveImageExtension(dataUrl) {
+        let match = /^data:image\/([^;,]+)(?:;|,)/i.exec(dataUrl ?? "");
+        if (!match) {
+            return "bin";
         }
+        let type = match[1].toLowerCase().replace("jpeg", "jpg").replace("svg+xml", "svg");
+        return ["jpg", "png", "gif", "webp", "svg"].includes(type) ? type : "bin";
+    }
 
+    static LibMimeFromExtension(filename) {
+        switch ((filename.split(".").pop() || "").toLowerCase()) {
+            case "jpg": return "image/jpeg";
+            case "png": return "image/png";
+            case "gif": return "image/gif";
+            case "webp": return "image/webp";
+            case "svg": return "image/svg+xml";
+            default: return "application/octet-stream";
+        }
+    }
+
+    static async LibCreateArchive() {
+        let currentIds = await Library.LibGetStorageIDsForWrite();
+        let metadataKeys = currentIds.flatMap(id => [
+            "LibStoryURL" + id, "LibCover" + id, "LibFilename" + id,
+            "LibNewChapterCount" + id, "LibLocked" + id
+        ]);
+        let stored = await Library.LibReadStorageForWrite(metadataKeys);
+        let storyUrls = currentIds.map(id => stored["LibStoryURL" + id]);
         let readingList = new ReadingList();
         readingList.readFromLocalStorage();
+        let fileReadingList = {ReadingList: JSON.parse(readingList.toJson())};
+        fileReadingList.ReadingList.epubs = fileReadingList.ReadingList.epubs.filter(a => storyUrls.includes(a.toc));
 
-        let fileReadingList = {};
-        fileReadingList.ReadingList = JSON.parse(readingList.toJson());
-        fileReadingList.ReadingList.epubs = fileReadingList.ReadingList.epubs.filter(a => storyurls.includes(a.toc));
-
-        let zipFileWriter = new zip.BlobWriter("application/zip");
-        let zipWriter = new zip.ZipWriter(zipFileWriter,{useWebWorkers: false,compressionMethod: 8});
-        //in case for future changes to differntiate between different export versions
-        await zipWriter.add("LibraryVersion.txt", new zip.TextReader("2"));
-        await zipWriter.add("LibraryCountEntries.txt", new zip.TextReader(CurrentLibKeys.length));
-        ProgressBar.setMax(CurrentLibKeys.length);
-        for (let i = 0; i < CurrentLibKeys.length; i++) {
-            ProgressBar.setValue(i);
-            let epub = await Library.epubStorage.get(CurrentLibKeys[i]);
+        let writer = new zip.ZipWriter(new zip.BlobWriter("application/zip"), {
+            useWebWorkers: false,
+            compressionMethod: 8
+        });
+        await writer.add("LibraryVersion.txt", new zip.TextReader("3"));
+        await writer.add("LibraryCountEntries.txt", new zip.TextReader(String(currentIds.length)));
+        ProgressBar.setMax(currentIds.length);
+        for (let index = 0; index < currentIds.length; index++) {
+            ProgressBar.setValue(index);
+            let id = currentIds[index];
+            let epub = await Library.epubStorage.get(id);
             if (epub == null) {
-                throw new Error("EPUB not found in library storage for book " + CurrentLibKeys[i] + ".");
+                throw new Error("EPUB not found in library storage for book " + id + ".");
             }
-            await zipWriter.add("Library/"+i+"/LibCover", new zip.TextReader(metadata["LibCover"+CurrentLibKeys[i]]));
-            await zipWriter.add("Library/"+i+"/LibEpub", new zip.TextReader(epub));
-            await zipWriter.add("Library/"+i+"/LibFilename", new zip.TextReader(metadata["LibFilename" + CurrentLibKeys[i]]));
-            await zipWriter.add("Library/"+i+"/LibStoryURL", new zip.TextReader(metadata["LibStoryURL" + CurrentLibKeys[i]]));
-            await zipWriter.add("Library/"+i+"/LibNewChapterCount", new zip.TextReader(metadata["LibNewChapterCount"+CurrentLibKeys[i]] ?? "0"));
+            let filename = Library.LibArchiveSafeName(stored["LibFilename" + id], "Book " + id);
+            let epubFilename = /\.epub$/i.test(filename) ? filename : filename + ".epub";
+            let folder = "Library/" + index + "_" + filename.replace(/\.epub$/i, "");
+            let cover = stored["LibCover" + id] ?? "";
+            let coverFilename = "cover." + Library.LibArchiveImageExtension(cover);
+            let epubMetadata = await Library.LibGetMetadata(id);
+            let metadata = {
+                version: 3,
+                id: String(id),
+                title: epubMetadata[0] || filename.replace(/\.epub$/i, ""),
+                author: epubMetadata[1] || "",
+                language: epubMetadata[2] || "",
+                subject: epubMetadata[3] || "",
+                description: epubMetadata[4] || "",
+                publisher: epubMetadata[5] || "",
+                filename: filename.replace(/\.epub$/i, ""),
+                sourceUrl: stored["LibStoryURL" + id] ?? "",
+                newChapterCount: String(stored["LibNewChapterCount" + id] ?? "0"),
+                locked: stored["LibLocked" + id] === true,
+                epubFile: epubFilename,
+                coverFile: cover ? coverFilename : null
+            };
+            await writer.add(folder + "/metadata.json", new zip.TextReader(JSON.stringify(metadata, null, 2)));
+            await writer.add(folder + "/" + epubFilename, new zip.Data64URIReader(epub));
+            if (cover) {
+                await writer.add(folder + "/" + coverFilename, new zip.Data64URIReader(cover));
+            }
         }
-        await zipWriter.add("ReadingList.json", new zip.TextReader(JSON.stringify(fileReadingList)));
-        await Download.save(await zipWriter.close(), "Libraryexport.zip");
-        ProgressBar.setValue(CurrentLibKeys.length);
+        await writer.add("ReadingList.json", new zip.TextReader(JSON.stringify(fileReadingList)));
+        ProgressBar.setValue(currentIds.length);
+        return writer.close();
+    }
+
+    static async Libexportall() {
+        Library.LibNotifyLibraryBusy();
+        await Download.save(await Library.LibCreateArchive(), "Libraryexport.zip");
         try {
             await Library.LibNotifyLibraryChanged();
         } catch (error) {
@@ -1060,48 +1113,75 @@ class Library { // eslint-disable-line no-unused-vars
     }
 
     static async LibFileReaderloadImport(Blobdata) {
-        let zipFileReader = new zip.BlobReader(Blobdata);
-        let zipReader = new zip.ZipReader(zipFileReader, {useWebWorkers: false});
+        let zipReader = new zip.ZipReader(new zip.BlobReader(Blobdata), {useWebWorkers: false});
         let entries = await zipReader.getEntries();
-        let LibCountEntries;
+        let count;
         try {
-            let versionEntry = entries.find(entry => entry.filename == "LibraryVersion.txt");
-            let countEntry = entries.find(entry => entry.filename == "LibraryCountEntries.txt");
-            if (!versionEntry || await versionEntry.getData(new zip.TextWriter()) !== "2") {
-                throw new Error("Missing or unsupported library archive version.");
+            let versionEntry = entries.find(entry => entry.filename === "LibraryVersion.txt");
+            let countEntry = entries.find(entry => entry.filename === "LibraryCountEntries.txt");
+            if (!versionEntry || await versionEntry.getData(new zip.TextWriter()) !== "3") {
+                throw new Error("Missing or unsupported library archive version; a version 3 archive is required.");
             }
             if (!countEntry) {
                 throw new Error("Missing library archive book count.");
             }
-            let count = await countEntry.getData(new zip.TextWriter());
-            LibCountEntries = Number(count);
-            if (!/^\d+$/.test(count) || !Number.isSafeInteger(LibCountEntries)) {
+            let countText = await countEntry.getData(new zip.TextWriter());
+            count = Number(countText);
+            if (!/^\d+$/.test(countText) || !Number.isSafeInteger(count)) {
                 throw new Error("Invalid library archive book count.");
             }
         } catch (error) {
             throw Library.LibImportError(0, error);
         }
-        ProgressBar.setMax(LibCountEntries);
-        for (let i = 0; i < LibCountEntries; i++) {
-            ProgressBar.setValue(i);
+
+        let metadataEntries = entries
+            .filter(entry => /^Library\/\d+_[^/]+\/metadata\.json$/.test(entry.filename))
+            .sort((a, b) => Number(a.filename.split("/")[1].split("_")[0]) - Number(b.filename.split("/")[1].split("_")[0]));
+        if (metadataEntries.length !== count) {
+            throw Library.LibImportError(0, new Error("Library archive book folders do not match the declared count."));
+        }
+
+        ProgressBar.setMax(count);
+        for (let index = 0; index < metadataEntries.length; index++) {
+            ProgressBar.setValue(index);
             try {
+                let metadataEntry = metadataEntries[index];
+                let folder = metadataEntry.filename.slice(0, metadataEntry.filename.lastIndexOf("/") + 1);
+                let metadata = JSON.parse(await metadataEntry.getData(new zip.TextWriter()));
+                let epubEntry = entries.find(entry => entry.filename === folder + metadata.epubFile);
+                if (!epubEntry) {
+                    throw new Error("Missing EPUB for " + (metadata.filename || "book") + ".");
+                }
+                let cover = "";
+                if (metadata.coverFile) {
+                    let coverEntry = entries.find(entry => entry.filename === folder + metadata.coverFile);
+                    if (coverEntry) {
+                        let mime = Library.LibMimeFromExtension(metadata.coverFile);
+                        cover = await coverEntry.getData(new zip.Data64URIWriter(mime));
+                    }
+                }
                 await Library.LibImportBook({
-                    cover: await (await entries.filter((a) => a.filename == "Library/"+i+"/LibCover")[0]).getData(new zip.TextWriter()),
-                    epub: await (await entries.filter((a) => a.filename == "Library/"+i+"/LibEpub")[0]).getData(new zip.TextWriter()),
-                    filename: await (await entries.filter((a) => a.filename == "Library/"+i+"/LibFilename")[0]).getData(new zip.TextWriter()),
-                    storyURL: await (await entries.filter((a) => a.filename == "Library/"+i+"/LibStoryURL")[0]).getData(new zip.TextWriter()),
-                    newChapterCount: await (await entries.filter((a) => a.filename == "Library/"+i+"/LibNewChapterCount")[0])?.getData(new zip.TextWriter())??"0"
+                    cover,
+                    epub: await epubEntry.getData(new zip.Data64URIWriter("application/epub+zip")),
+                    filename: metadata.filename,
+                    storyURL: metadata.sourceUrl,
+                    newChapterCount: metadata.newChapterCount ?? "0",
+                    locked: metadata.locked === true
                 });
             } catch (error) {
-                throw Library.LibImportError(i, error);
+                throw Library.LibImportError(index, error);
             }
         }
-        ProgressBar.setValue(LibCountEntries);
+        ProgressBar.setValue(count);
         try {
-            Library.userPreferences.loadReadingListFromJson(JSON.parse( await (await entries.filter((a) => a.filename == "ReadingList.json")[0]).getData(new zip.TextWriter())));
+            let readingListEntry = entries.find(entry => entry.filename === "ReadingList.json");
+            if (!readingListEntry) {
+                throw new Error("Missing ReadingList.json.");
+            }
+            Library.userPreferences.loadReadingListFromJson(JSON.parse(await readingListEntry.getData(new zip.TextWriter())));
             await Library.LibNotifyLibraryChanged();
         } catch (error) {
-            throw Library.LibImportError(Number(LibCountEntries), error);
+            throw Library.LibImportError(count, error);
         }
     }
 
