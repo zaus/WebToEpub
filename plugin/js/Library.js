@@ -705,6 +705,8 @@ class Library { // eslint-disable-line no-unused-vars
                 ["LibFilename" + id]: book.filename,
                 ...(book.newChapterCount == null ? {} : {["LibNewChapterCount" + id]: book.newChapterCount}),
                 ...(book.locked == null ? {} : {["LibLocked" + id]: book.locked === true}),
+                ["LibAddedAt" + id]: book.addedAt || new Date().toISOString(),
+                ["LibUpdatedAt" + id]: book.updatedAt || book.addedAt || new Date().toISOString(),
                 ["LibArray"]: [...ids, id]
             });
         });
@@ -727,7 +729,9 @@ class Library { // eslint-disable-line no-unused-vars
             }
         }
         let countKey = "LibNewChapterCount" + Id;
+        let addedKey = "LibAddedAt" + Id;
         let StorageNewChapterCount = (await Library.LibReadStorageForWrite(countKey))[countKey];
+        let storedAddedAt = (await Library.LibReadStorageForWrite(addedKey))[addedKey];
         let IntStorageNewChapterCount = parseInt(StorageNewChapterCount || "0");
         let totalNewChapterCount = 0;
         if (IntStorageNewChapterCount != -1) {
@@ -738,13 +742,17 @@ class Library { // eslint-disable-line no-unused-vars
             let regex = new RegExp("^data:application/octet-stream;base64,");
             result = result.replace(regex, "data:application/epub+zip;base64,");
         }
-        if (!CurrentLibStoryIds.some(existingId => existingId == Id)) {
+        let isNewBook = !CurrentLibStoryIds.some(existingId => existingId == Id);
+        if (isNewBook) {
             CurrentLibStoryIds.push(parseInt(Id));
         }
+        let updatedAt = new Date().toISOString();
         await Library.epubStorage.set(Id, result, {
             ["LibStoryURL" + Id]: StoryURL,
             ["LibFilename" + Id]: Filename,
             ["LibNewChapterCount" + Id]: totalNewChapterCount,
+            [addedKey]: storedAddedAt || updatedAt,
+            ["LibUpdatedAt" + Id]: updatedAt,
             ["LibArray"]: CurrentLibStoryIds
         });
         try {
@@ -820,7 +828,7 @@ class Library { // eslint-disable-line no-unused-vars
         await Library.LibRemoveStorageIDs(id);
         let keys = [
             "LibEpub" + id, storyKey, "LibFilename" + id, "LibCover" + id,
-            "LibNewChapterCount" + id, "LibLocked" + id
+            "LibNewChapterCount" + id, "LibLocked" + id, "LibAddedAt" + id, "LibUpdatedAt" + id
         ];
         if (story[storyKey] != null) {
             Library.userPreferences.readingList.tryDeleteEpubAndSave(story[storyKey]);
@@ -1035,7 +1043,7 @@ class Library { // eslint-disable-line no-unused-vars
         let currentIds = await Library.LibGetStorageIDsForWrite();
         let metadataKeys = currentIds.flatMap(id => [
             "LibStoryURL" + id, "LibCover" + id, "LibFilename" + id,
-            "LibNewChapterCount" + id, "LibLocked" + id
+            "LibNewChapterCount" + id, "LibLocked" + id, "LibAddedAt" + id, "LibUpdatedAt" + id
         ]);
         let stored = await Library.LibReadStorageForWrite(metadataKeys);
         let storyUrls = currentIds.map(id => stored["LibStoryURL" + id]);
@@ -1077,6 +1085,8 @@ class Library { // eslint-disable-line no-unused-vars
                 sourceUrl: stored["LibStoryURL" + id] ?? "",
                 newChapterCount: String(stored["LibNewChapterCount" + id] ?? "0"),
                 locked: stored["LibLocked" + id] === true,
+                addedAt: stored["LibAddedAt" + id] || null,
+                updatedAt: stored["LibUpdatedAt" + id] || null,
                 epubFile: epubFilename,
                 coverFile: cover ? coverFilename : null
             };
@@ -1173,7 +1183,9 @@ class Library { // eslint-disable-line no-unused-vars
                     filename: metadata.filename,
                     storyURL: metadata.sourceUrl,
                     newChapterCount: metadata.newChapterCount ?? "0",
-                    locked: metadata.locked === true
+                    locked: metadata.locked === true,
+                    addedAt: metadata.addedAt,
+                    updatedAt: metadata.updatedAt
                 });
             } catch (error) {
                 throw Library.LibImportError(index, error);

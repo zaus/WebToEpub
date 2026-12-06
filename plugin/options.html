@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>WebToEpub Options</title>
+	<link href="css/autoDark.css" rel="stylesheet" id="autoDark">
+	<link href="css/alwaysDark.css" rel="stylesheet" id="alwaysDark" disabled>
+	<link href="css/options.css" rel="stylesheet">
+</head>
+<body>
+	<header class="pageHeader">
+		<div><p class="eyebrow">WebToEpub</p><h1>Options</h1></div>
+		<nav aria-label="WebToEpub pages"><a href="popup.html?mode=acquire">Acquire</a><a href="library.html">Library</a><a aria-current="page">Options</a></nav>
+	</header>
+	<main>
+		<section aria-labelledby="preferencesTitle">
+			<h2 id="preferencesTitle">Acquisition preferences</h2>
+			<table id="advancedOptionsTable">
+                    <tr>
+                        <td><input id="ShowMoreMetadataOptionsCheckbox" type="checkbox" name="ShowMoreMetadataOptionsCheckbox" value="true"></td>
+                        <td>__MSG_label_Show_More_Metadata_Options__</td>
+                    </tr>
+                    <tr>
+                        <td>__MSG_label_Custom_Filename__</td>
+                        <td><input id="CustomFilenameInput" type="text" name="CustomFilenameInput"></td>
+                        <td><button id="CustomFilenameHelpButton" type="button" popovertarget="customFilenameHelp">__MSG_button_Help__</button></td>
+                    </tr>
+                    <tr id="translatorRow" hidden="true">
+                        <td>__MSG_label_Translator__</td>
+                        <td><input id="translatorInput" type="text" name="translatorInput" size="80" /></td>
+                    </tr>
+                    <tr>
+                        <td>__MSG_label_Theme__</td>
+                        <td>
+                            <select id="themeColorTag">
+                                <option class="i18n" value="LightMode">__MSG_option_ID_Theme_Always_Light__</option>
+                                <option class="i18n" value="DarkMode">__MSG_option_ID_Theme_Always_Dark__</option>
+                                <option class="i18n" selected="true" value="">__MSG_option_ID_Theme_OS_Selection__</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr id="fileAuthorAsRow" hidden="true">
+                        <td>__MSG_label_File_Author_as__</td>
+                        <td><input id="fileAuthorAsInput" type="text" name="fileAuthorAsInput" size="80"></td>
+                    </tr>
+                    <tr id="styleSheetRow">
+                        <td>__MSG_label_Stylesheet__</td>
+                        <td><textarea id="stylesheetInput" rows="6" cols="60"></textarea></td>
+                    </tr>
+                    <tr id="stylesheetToDefaultRow">
+                        <td></td>
+                        <td><button id="stylesheetToDefaultButton">__MSG_button_Reset_stylesheet__</button></td>
+                    </tr>
+                    <tr id="skipImagesRow">
+                        <td><input id="skipImagesCheckbox" type="checkbox" name="skipImagesCheckbox" value="true"></td>
+                        <td>__MSG_label_Skip_Images__</td>
+                    </tr>
+                    <tr id="includeImageSourceUrlRow">
+                        <td><input id="includeImageSourceUrlCheckboxInput" type="checkbox" name="includeImageSourceUrlCheckboxInput" value="true"></td>
+                        <td>__MSG_label_Include_URL_of_Images__</td>
+                    </tr>
+                    <tr id="highestResolutionImagesRow" hidden="true">
+                        <td><input id="highestResolutionImagesCheckboxInput" type="checkbox" name="highestResolutionImagesCheckboxInput" value="true"></td>
+                        <td>__MSG_label_Fetch_Highest_Resolution_Images__</td>
+                    </tr>
+                    <tr id="compressImagesRow">
+                        <td><input id="compressImagesCheckbox" type="checkbox" name="compressImagesCheckbox" value="false"></td>
+                        <td>__MSG_label_Compress_Images__</td>
+                    </tr>
+                    <tr>
+                    <td></td>
+                    <td>
+                        <table>
+                            <tr>
+                                <td>
+                                    <input id="compressImagesMaxResolutionTag" type="number" name="compressImagesMaxResolutionTag" style="width: 61px;" value="1080" min="100">
+                                </td>
+                                <td>__MSG_label_Compress_Images_Resolution__</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <select id="compressImagesType" name="compressImagesType">
+                                        <option value="auto">__MSG_option_value_auto__</option>
+                                        <option value="jpg">jpg</option>
+                                        <option value="webp">webp</option>
+                                        <option value="png">png</option>
+                                    </select>
+                                </td>
+                                <td>__MSG_label_Compress_Images_Format__</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <input id="compressImagesJpgCoverCheckbox" type="checkbox" name="compressImagesJpgCover" value="false">
+                                </td>
+                                <td>__MSG_label_Compress_Images_JPG_Cover__</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <input id="compressImagesAnimatedCheckbox" type="checkbox" name="compressImagesAnimated" value="true">
+                                </td>
+                                <td>__MSG_label_Compress_Images_Animated__</td>
+                            </tr>
+                        </table>
+                    </td>
+                    </tr>
+                    <tr id="unSuperScriptAlternateTranslations" hidden="true">
+                        <td><input id="unSuperScriptCheckboxInput" type="checkbox" name="unSuperScriptCheckboxInput" value="true"></td>
+                        <td>__MSG_label_Remove_Superscript_From_Alternate_Translations__</td>
+                    </tr>
+                    <tr id="useSvgForImages">
+                        <td><input id="useSvgForImagesInput" type="checkbox" name="useSvgForImagesInput" value="true"></td>
+                        <td>__MSG_label_Use_SVG_for_Images__</td>
+                    </tr>
+                    <tr id="removeNextAndPreviousChapterHyperlinks">
+                        <td><input id="removeNextAndPreviousChapterHyperlinksInput" type="checkbox" name="removeNextAndPreviousChapterHyperlinksInput" value="true"></td>
+                        <td>__MSG_label_Remove_Next_and_Previous_Chapter_Hyperlinks__</td>
+                    </tr>
+                    <tr id="resetRow">
+                        <td></td>
+                        <td><button id="resetButton">__MSG_button_Reset__</button></td>
+                    </tr>
+                    <tr id="noDownloadPopupFileRow">
+                        <td><input id="noDownloadPopupCheckbox" type="checkbox" name="noDownloadPopupCheckbox" value="false"></td>
+                        <td>__MSG_label_No_Download_Popup__</td>
+                    </tr>
+                    <tr id="disableShiftClickAlertRow">
+                      <td><input id="disableShiftClickAlertCheckbox" type="checkbox" name="disableShiftClickAlertCheckbox" value="false"></td>
+                      <td>__MSG_label_Disable_Shift_Click_Alert__</td>
+                    </tr>
+                    <tr id="disableImageResErrorRow">
+                      <td><input id="disableImageResErrorCheckbox" type="checkbox" name="disableImageResErrorCheckbox" value="false"></td>
+                      <td>__MSG_label_Disable_Image_Res_Error__</td>
+                    </tr>
+                    <tr id="disableWebpImageFormatErrorRow">
+                      <td><input id="disableWebpImageFormatErrorCheckbox" type="checkbox" name="disableWebpImageFormatErrorCheckbox" value="false"></td>
+                      <td>__MSG_label_Disable_Webp_Image_Format_Error__</td>
+                    </tr>
+                    <tr id="writeErrorHistoryToFileRow">
+                        <td><input id="writeErrorHistoryToFileCheckbox" type="checkbox" name="writeErrorHistoryToFileCheckbox" value="false"></td>
+                        <td>__MSG_label_Write_Error_History_To_File__</td>
+                    </tr>
+                    <tr id="createEpub3FileRow">
+                        <td><input id="createEpub3Checkbox" type="checkbox" name="createEpub3Checkbox" value="false"></td>
+                        <td>__MSG_label_Create_Epub_3__</td>
+                    </tr>
+                    <tr id="useFullTitleAsFileName">
+                        <td><input id="useFullTitleAsFileNameCheckbox" type="checkbox" name="useFullTitleAsFileNameCheckbox" value="false"></td>
+                        <td>__MSG_label_Use_Full_Title_As_File_Name__</td>
+                    </tr>
+                    <tr id="removeIllegalCharacterFromFilenameOnDownload">
+                        <td><input id="removeIllegalCharacterFromFilenameOnDownloadCheckbox" type="checkbox" name="removeIllegalCharacterFromFilenameOnDownloadCheckbox" value="false"></td>
+                        <td>__MSG_label_Remove_Illegal_Character_From_Filename_On_Download__</td>
+                    </tr>
+                    <tr id="overwriteEpubWhenDuplicateFilename">
+                        <td><input id="overwriteEpubWhenDuplicateFilenameCheckbox" type="checkbox" name="overwriteEpubWhenDuplicateFilenameCheckbox" value="false"></td>
+                        <td>__MSG_label_Overwrite_Epub_When_Filename_Duplicte__</td>
+                    </tr>
+                    <tr id="addInformationPageToEpub">
+                        <td><input id="addInformationPageToEpubCheckbox" type="checkbox" name="addInformationPageToEpubCheckbox" value="true"></td>
+                        <td>__MSG_label_Add_Information_Page_To_Epub__</td>
+                    </tr>
+                    <tr id="chaptersPageInChapterListRow">
+                        <td><input id="chaptersPageInChapterListCheckbox" type="checkbox" name="chaptersPageInChapterListbox" value="false"></td>
+                        <td>__MSG_label_Chapters_Page_In_Chapters_List__</td>
+                    </tr>
+                    <tr id="autoParserSelectIncludesBTSeriesPageRow">
+                        <td><input id="autoParserSelectIncludesBTSeriesPageCheckbox" type="checkbox" name="autoParserSelectIncludesBTSeriesPage" value="false"></td>
+                        <td>__MSG_label_Auto_Parser_Select_Includes_Baka_Tsuki_Series_Page_Parser__</td>
+                        <td><button id="seriesPageHelpButton" type="button" popovertarget="seriesPageHelp">__MSG_button_Help__</button></td>
+                    </tr>
+                    <tr id="skipChaptersThatFailFetch">
+                        <td><input id="skipChaptersThatFailFetchCheckbox" type="checkbox" name="skipChaptersThatFailFetchCheckbox" value="false"></td>
+                        <td>__MSG_label_Skip_Chapters_That_Fail_Fetch__</td>
+                    </tr>
+                    <tr id="noContentToError403">
+                        <td><input id="noContentToError403Checkbox" type="checkbox" name="noContentToError403Checkbox" value="false"></td>
+                        <td>__MSG_label_No_Content_To_Error_403_Page__</td>
+                    </tr>
+                    <tr id="maxChaptersPerEpub">
+                        <td>
+                            <select id="maxChaptersPerEpubTag">
+                                <option value="100">100</option>
+                                <option value="200">200</option>
+                                <option value="500">500</option>
+                                <option value="1,000">1,000</option>
+                                <option value="2,000">2,000</option>
+                                <option value="5,000">5,000</option>
+                                <option value="10,000" selected>10,000</option>
+                            </select>
+                        </td>
+                        <td>__MSG_label_Max_chapters_per_epub__</td>
+                    </tr>
+                    <tr id="manualDelayPerChapter">
+                        <td>
+                            <input id="manualDelayPerChapterTag" type="number" name="manualDelayPerChapterTag" style="width: 61px;" inputmode="decimal">
+                        </td>
+                        <td>__MSG_label_Manual_Delay_Per_Chapter__</td>
+                    </tr>
+                    <tr id="overrideParserDelayWithManualDelay">
+                        <td><input id="overrideMinimumDelayCheckbox" type="checkbox" name="overrideMinimumDelayCheckbox" value="false"></td>
+                        <td>__MSG_label_Override_Default_Minimum_Delay__</td>
+                    </tr>
+                    <tr id="writeOptionsRow">
+                        <td></td>
+                        <td><button id="writeOptionsButton">__MSG_button_Write_Options_to_file__</button></td>
+                    </tr>
+                    <tr id="readOptionsRow">
+                        <td>__MSG_label_Read_Options_from_file__</td>
+                        <td><input id="readOptionsInput" type="file" name="readOptionsInput" accept=".json,.txt"></td>
+                    </tr>
+                </table>
+		</section>
+		<section aria-labelledby="companionTitle">
+			<h2 id="companionTitle">Local filesystem companion</h2>
+			<p>The companion can stage and store EPUB files under one local library root, but durable synchronization is still experimental. Start it before connecting:</p>
+			<pre><code>cd spike
+$env:WEPUB_LIBRARY_ROOT = "C:\Books"
+npm run companion</code></pre>
+			<p>Copy the token printed by the companion. Configure the library root and destination schema in the companion page.</p>
+			<div class="optionActions">
+				<button id="openCompanionButton" type="button">Open companion page</button>
+				<button id="openCompanionDiagnosticButton" type="button">Open extension diagnostic</button>
+			</div>
+			<p id="companionOptionsStatus" role="status">Current provider activation is blocked until prepare/commit/recovery capabilities are complete. The diagnostic can still stage copies.</p>
+		</section>
+	</main>
+	<div id="customFilenameHelp" popover><p>Custom filename tokens: <code>%Title%</code>, <code>%Author%</code>, and <code>%Filename%</code>. The extension adds the <code>.epub</code> extension automatically.</p><a href="https://github.com/dteviot/WebToEpub/wiki/Advanced-Options#custom-filename" target="_blank" rel="noreferrer">Learn more...</a></div>
+	<div id="seriesPageHelp" popover><p>Automatically recognizes Baka-Tsuki series overview pages as story sources when enabled.</p><a href="https://github.com/dteviot/WebToEpub/wiki/FAQ#using-baka-tsuki-series-page-parser" target="_blank" rel="noreferrer">Learn more...</a></div>
+	<script src="js/UIText.js"></script>
+	<script src="js/ReadingList.js"></script>
+	<script src="js/EpubMetaInfo.js"></script>
+	<script src="js/UserPreferences.js"></script>
+	<script src="js/ErrorLog.js"></script>
+	<script src="js/Util.js"></script>
+	<script src="js/Download.js"></script>
+	<script src="js/DefaultParserUI.js"></script>
+	<script src="js/OptionsPage.js"></script>
+</body>
+</html>

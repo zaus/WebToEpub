@@ -36,6 +36,40 @@
     }
 }
 
+.pageNavigation,
+.acquisitionUtilities {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pageNavigation {
+	margin-bottom: 12px;
+}
+
+.pageNavigation a {
+	border: 1px solid var(--wepub-border);
+	border-radius: 5px;
+	padding: 6px 10px;
+	color: inherit;
+	text-decoration: none;
+}
+
+.pageNavigation a[aria-current="page"] {
+	background: var(--wepub-accent);
+	color: #fff;
+}
+
+[popover] {
+	max-width: min(420px, calc(100vw - 32px));
+	border: 1px solid var(--wepub-border);
+	border-radius: 8px;
+	padding: 16px;
+	background: var(--wepub-panel);
+	color: var(--wepub-text);
+}
+
 .expandedButton {
     padding: 5px 10px;
 }

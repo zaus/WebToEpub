@@ -10,6 +10,11 @@
 </head>
 <body>
     <div class="container">
+        <nav class="pageNavigation" aria-label="WebToEpub pages">
+            <a aria-current="page">Acquire</a>
+            <a href="library.html">Library</a>
+            <a href="options.html">Options</a>
+        </nav>
         <section id="extensionVersionSection">
             <span id="spanExtensionVersion"></span>
         </section>
@@ -72,7 +77,11 @@
             </table>
             <button id="testDefaultParserButton">__MSG_button_test_default_parser__</button>
             <button id="finisheddefaultParserButton">__MSG_button_finished_default_parser__</button>
-            <button id="defaultParserHelpButton">__MSG_button_Help__</button>
+            <button id="defaultParserHelpButton" type="button" popovertarget="defaultParserHelp">__MSG_button_Help__</button>
+            <div id="defaultParserHelp" popover>
+                <p>Provide CSS selectors for the chapter content and title, then test them against a chapter URL before saving the site configuration.</p>
+                <a href="https://github.com/dteviot/WebToEpub/wiki/FAQ#how-to-convert-a-new-site-using-the-default-parser" target="_blank" rel="noreferrer">Learn more...</a>
+            </div>
             <br />
             <br />
             <div class="withBorder">
@@ -85,7 +94,7 @@
                 <p>Give a <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Selectors">CSS Selector</a> for the wanted element.</p>
                 <p>After providing the CSS Selector, test it works by clicking the "Test" button. Which will make this box show you what will be packed into the first chapter of the EPUB.</p>
                 <br />
-                <p class="warning"><strong>For more details, and a worked example, click the "Help" button above.</strong></p>
+                <p class="warning"><strong>For more details and a worked example, use the Help popover above.</strong></p>
             </div>
         </section>
         <section id="inputSection">
@@ -160,10 +169,8 @@
                 <button data-libclick="yes" id="LibAddToLibrary" class="expandedButton">__MSG_button_Add_to_Library__</button>
                 <button data-libclick="yes" id="LibPauseToLibrary" class="expandedButton" hidden="true">__MSG_button_Pause_to_Library__</button>
             </div>
-            <div class="HiddenButtonSection">
-                <button id="advancedOptionsButton">__MSG_button_Advanced_Options__</button>
-            </div>
-            <section id="advancedOptionsSection" hidden="true">
+
+            <section id="additionalMetadataSection">
                 <table id="AdditionalMetadatatable">
                     <tr>
                         <td>__MSG_label_Metadata_URL__</td>
@@ -207,226 +214,16 @@
                         <td><input id="seriesIndexInput" type="text" name="titleInput" inputmode="decimal" /></td>
                     </tr>
                 </table>
-                <table id="advancedOptionsTable">
-                    <tr>
-                        <td><input id="ShowMoreMetadataOptionsCheckbox" type="checkbox" name="ShowMoreMetadataOptionsCheckbox" value="true"></td>
-                        <td>__MSG_label_Show_More_Metadata_Options__</td>
-                    </tr>
-                    <tr>
-                        <td>__MSG_label_Custom_Filename__</td>
-                        <td><input id="CustomFilenameInput" type="text" name="CustomFilenameInput"></td>
-                        <td><button id="CustomFilenameHelpButton">__MSG_button_Help__</button></td>
-                    </tr>
-                    <tr id="translatorRow" hidden="true">
-                        <td>__MSG_label_Translator__</td>
-                        <td><input id="translatorInput" type="text" name="translatorInput" size="80" /></td>
-                    </tr>
-                    <tr>
-                        <td>__MSG_label_Theme__</td>
-                        <td>
-                            <select id="themeColorTag">
-                                <option class="i18n" value="LightMode">__MSG_option_ID_Theme_Always_Light__</option>
-                                <option class="i18n" value="DarkMode">__MSG_option_ID_Theme_Always_Dark__</option>
-                                <option class="i18n" selected="true" value="">__MSG_option_ID_Theme_OS_Selection__</option>
-                            </select>
-                        </td>
-                    </tr>
-                    <tr id="fileAuthorAsRow" hidden="true">
-                        <td>__MSG_label_File_Author_as__</td>
-                        <td><input id="fileAuthorAsInput" type="text" name="fileAuthorAsInput" size="80"></td>
-                    </tr>
-                    <tr id="styleSheetRow">
-                        <td>__MSG_label_Stylesheet__</td>
-                        <td><textarea id="stylesheetInput" rows="6" cols="60"></textarea></td>
-                    </tr>
-                    <tr id="stylesheetToDefaultRow">
-                        <td></td>
-                        <td><button id="stylesheetToDefaultButton">__MSG_button_Reset_stylesheet__</button></td>
-                    </tr>
-                    <tr id="skipImagesRow">
-                        <td><input id="skipImagesCheckbox" type="checkbox" name="skipImagesCheckbox" value="true"></td>
-                        <td>__MSG_label_Skip_Images__</td>
-                    </tr>
-                    <tr id="includeImageSourceUrlRow">
-                        <td><input id="includeImageSourceUrlCheckboxInput" type="checkbox" name="includeImageSourceUrlCheckboxInput" value="true"></td>
-                        <td>__MSG_label_Include_URL_of_Images__</td>
-                    </tr>
-                    <tr id="highestResolutionImagesRow" hidden="true">
-                        <td><input id="highestResolutionImagesCheckboxInput" type="checkbox" name="highestResolutionImagesCheckboxInput" value="true"></td>
-                        <td>__MSG_label_Fetch_Highest_Resolution_Images__</td>
-                    </tr>
-                    <tr id="compressImagesRow">
-                        <td><input id="compressImagesCheckbox" type="checkbox" name="compressImagesCheckbox" value="false"></td>
-                        <td>__MSG_label_Compress_Images__</td>
-                    </tr>
-                    <tr>
-                    <td></td>
-                    <td>
-                        <table>
-                            <tr>
-                                <td>
-                                    <input id="compressImagesMaxResolutionTag" type="number" name="compressImagesMaxResolutionTag" style="width: 61px;" value="1080" min="100">
-                                </td>
-                                <td>__MSG_label_Compress_Images_Resolution__</td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <select id="compressImagesType" name="compressImagesType">
-                                        <option value="auto">__MSG_option_value_auto__</option>
-                                        <option value="jpg">jpg</option>
-                                        <option value="webp">webp</option>
-                                        <option value="png">png</option>
-                                    </select>
-                                </td>
-                                <td>__MSG_label_Compress_Images_Format__</td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <input id="compressImagesJpgCoverCheckbox" type="checkbox" name="compressImagesJpgCover" value="false">
-                                </td>
-                                <td>__MSG_label_Compress_Images_JPG_Cover__</td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <input id="compressImagesAnimatedCheckbox" type="checkbox" name="compressImagesAnimated" value="true">
-                                </td>
-                                <td>__MSG_label_Compress_Images_Animated__</td>
-                            </tr>
-                        </table>
-                    </td>
-                    </tr>
-                    <tr id="unSuperScriptAlternateTranslations" hidden="true">
-                        <td><input id="unSuperScriptCheckboxInput" type="checkbox" name="unSuperScriptCheckboxInput" value="true"></td>
-                        <td>__MSG_label_Remove_Superscript_From_Alternate_Translations__</td>
-                    </tr>
-                    <tr id="useSvgForImages">
-                        <td><input id="useSvgForImagesInput" type="checkbox" name="useSvgForImagesInput" value="true"></td>
-                        <td>__MSG_label_Use_SVG_for_Images__</td>
-                    </tr>
-                    <tr id="removeNextAndPreviousChapterHyperlinks">
-                        <td><input id="removeNextAndPreviousChapterHyperlinksInput" type="checkbox" name="removeNextAndPreviousChapterHyperlinksInput" value="true"></td>
-                        <td>__MSG_label_Remove_Next_and_Previous_Chapter_Hyperlinks__</td>
-                    </tr>
-                    <tr id="advancedOptionsVisibleByDefaultRow">
-                        <td><input id="advancedOptionsVisibleByDefaultCheckbox" type="checkbox" name="advancedOptionsVisibleByDefaultCheckbox" value="true"></td>
-                        <td>__MSG_label_Advanced_Options_Visible_By_Default__</td>
-                    </tr>
-                    <tr>
-                        <td>__MSG_label_Manually_Select_Parser__</td>
-                        <td>
-                            <select id="manuallySelectParserTag" />
-                        </td>
-                    </tr>
-                    <tr id="resetRow">
-                        <td></td>
-                        <td><button id="resetButton">__MSG_button_Reset__</button></td>
-                    </tr>
-                    <tr id="noDownloadPopupFileRow">
-                        <td><input id="noDownloadPopupCheckbox" type="checkbox" name="noDownloadPopupCheckbox" value="false"></td>
-                        <td>__MSG_label_No_Download_Popup__</td>
-                    </tr>
-                    <tr id="disableShiftClickAlertRow">
-                      <td><input id="disableShiftClickAlertCheckbox" type="checkbox" name="disableShiftClickAlertCheckbox" value="false"></td>
-                      <td>__MSG_label_Disable_Shift_Click_Alert__</td>
-                    </tr>
-                    <tr id="disableImageResErrorRow">
-                      <td><input id="disableImageResErrorCheckbox" type="checkbox" name="disableImageResErrorCheckbox" value="false"></td>
-                      <td>__MSG_label_Disable_Image_Res_Error__</td>
-                    </tr>
-                    <tr id="disableWebpImageFormatErrorRow">
-                      <td><input id="disableWebpImageFormatErrorCheckbox" type="checkbox" name="disableWebpImageFormatErrorCheckbox" value="false"></td>
-                      <td>__MSG_label_Disable_Webp_Image_Format_Error__</td>
-                    </tr>
-                    <tr id="writeErrorHistoryToFileRow">
-                        <td><input id="writeErrorHistoryToFileCheckbox" type="checkbox" name="writeErrorHistoryToFileCheckbox" value="false"></td>
-                        <td>__MSG_label_Write_Error_History_To_File__</td>
-                    </tr>
-                    <tr id="createEpub3FileRow">
-                        <td><input id="createEpub3Checkbox" type="checkbox" name="createEpub3Checkbox" value="false"></td>
-                        <td>__MSG_label_Create_Epub_3__</td>
-                    </tr>
-                    <tr id="useFullTitleAsFileName">
-                        <td><input id="useFullTitleAsFileNameCheckbox" type="checkbox" name="useFullTitleAsFileNameCheckbox" value="false"></td>
-                        <td>__MSG_label_Use_Full_Title_As_File_Name__</td>
-                    </tr>
-                    <tr id="removeIllegalCharacterFromFilenameOnDownload">
-                        <td><input id="removeIllegalCharacterFromFilenameOnDownloadCheckbox" type="checkbox" name="removeIllegalCharacterFromFilenameOnDownloadCheckbox" value="false"></td>
-                        <td>__MSG_label_Remove_Illegal_Character_From_Filename_On_Download__</td>
-                    </tr>
-                    <tr id="overwriteEpubWhenDuplicateFilename">
-                        <td><input id="overwriteEpubWhenDuplicateFilenameCheckbox" type="checkbox" name="overwriteEpubWhenDuplicateFilenameCheckbox" value="false"></td>
-                        <td>__MSG_label_Overwrite_Epub_When_Filename_Duplicte__</td>
-                    </tr>
-                    <tr id="addInformationPageToEpub">
-                        <td><input id="addInformationPageToEpubCheckbox" type="checkbox" name="addInformationPageToEpubCheckbox" value="true"></td>
-                        <td>__MSG_label_Add_Information_Page_To_Epub__</td>
-                    </tr>
-                    <tr id="chaptersPageInChapterListRow">
-                        <td><input id="chaptersPageInChapterListCheckbox" type="checkbox" name="chaptersPageInChapterListbox" value="false"></td>
-                        <td>__MSG_label_Chapters_Page_In_Chapters_List__</td>
-                    </tr>
-                    <tr id="autoParserSelectIncludesBTSeriesPageRow">
-                        <td><input id="autoParserSelectIncludesBTSeriesPageCheckbox" type="checkbox" name="autoParserSelectIncludesBTSeriesPage" value="false"></td>
-                        <td>__MSG_label_Auto_Parser_Select_Includes_Baka_Tsuki_Series_Page_Parser__</td>
-                        <td><button id="seriesPageHelpButton">__MSG_button_Help__</button></td>
-                    </tr>
-                    <tr id="skipChaptersThatFailFetch">
-                        <td><input id="skipChaptersThatFailFetchCheckbox" type="checkbox" name="skipChaptersThatFailFetchCheckbox" value="false"></td>
-                        <td>__MSG_label_Skip_Chapters_That_Fail_Fetch__</td>
-                    </tr>
-                    <tr id="noContentToError403">
-                        <td><input id="noContentToError403Checkbox" type="checkbox" name="noContentToError403Checkbox" value="false"></td>
-                        <td>__MSG_label_No_Content_To_Error_403_Page__</td>
-                    </tr>
-                    <tr id="maxChaptersPerEpub">
-                        <td>
-                            <select id="maxChaptersPerEpubTag">
-                                <option value="100">100</option>
-                                <option value="200">200</option>
-                                <option value="500">500</option>
-                                <option value="1,000">1,000</option>
-                                <option value="2,000">2,000</option>
-                                <option value="5,000">5,000</option>
-                                <option value="10,000" selected>10,000</option>
-                            </select>
-                        </td>
-                        <td>__MSG_label_Max_chapters_per_epub__</td>
-                    </tr>
-                    <tr id="manualDelayPerChapter">
-                        <td>
-                            <input id="manualDelayPerChapterTag" type="number" name="manualDelayPerChapterTag" style="width: 61px;" inputmode="decimal">
-                        </td>
-                        <td>__MSG_label_Manual_Delay_Per_Chapter__</td>
-                    </tr>
-                    <tr id="overrideParserDelayWithManualDelay">
-                        <td><input id="overrideMinimumDelayCheckbox" type="checkbox" name="overrideMinimumDelayCheckbox" value="false"></td>
-                        <td>__MSG_label_Override_Default_Minimum_Delay__</td>
-                    </tr>
-                    <tr id="IncludeInReadingListRow">
-                        <td><input id="includeInReadingListCheckbox" type="checkbox" name="includeInReadingListCheckbox" value="false"></td>
-                        <td>__MSG_label_Include_in_Reading_List__</td>
-                    </tr>
-                    <tr id="viewReadingListRow">
-                        <td></td>
-                        <td><button id="viewReadingListButton">__MSG_button_View_Reading_List__</button></td>
-                    </tr>
-                    <tr id="developerStuffRow">
-                        <td>__MSG_label_Developer_Stuff__</td>
-                        <td>
-                            <input id="diagnosticsCheckBoxInput" type="checkbox" name="diagnosticsCheckBoxInput" value="false">
-                            <button id="reloadButton" hidden="true">__MSG_button_Reload__</button>
-                        </td>
-                    </tr>
-                    <tr id="writeOptionsRow">
-                        <td></td>
-                        <td><button id="writeOptionsButton">__MSG_button_Write_Options_to_file__</button></td>
-                    </tr>
-                    <tr id="readOptionsRow">
-                        <td>__MSG_label_Read_Options_from_file__</td>
-                        <td><input id="readOptionsInput" type="file" name="readOptionsInput"></td>
-                    </tr>
-                </table>
             </section>
+            <div class="acquisitionUtilities">
+                <label class="parserSelection">__MSG_label_Manually_Select_Parser__
+                    <select id="manuallySelectParserTag"></select>
+                </label>
+                <label><input id="includeInReadingListCheckbox" type="checkbox"> __MSG_label_Include_in_Reading_List__</label>
+                <button id="viewReadingListButton" type="button">__MSG_button_View_Reading_List__</button>
+                <label>__MSG_label_Developer_Stuff__ <input id="diagnosticsCheckBoxInput" type="checkbox"></label>
+                <button id="reloadButton" type="button" hidden="true">__MSG_button_Reload__</button>
+            </div>
         </section>
         <section id="testSection"></section>
         <section id="imageSection" hidden="true">

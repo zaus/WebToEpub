@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.85");
+    assert.equal(manifest.version, "1.0.14.86");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     let utilIndex = library.indexOf("js/Util.js");
@@ -46,7 +46,32 @@ test("acquisition page has no library UI beyond the add-to-library action", () =
     assert.doesNotMatch(popup, /hiddenBibButton|hiddenBibSection|LibraryTemplate|LibRenderResult|LibMetadataDialog/);
     assert.doesNotMatch(popup, /id="LibShow|id="LibShelf|id="LibDownloadEpubAfterUpdate/);
     assert.match(popup, /id="LibAddToLibrary"/);
-    assert.match(popup, /id="advancedOptionsButton"/);
+    assert.doesNotMatch(popup, /id="advancedOptionsButton"|id="advancedOptionsSection"/);
+    assert.match(popup, /href="options.html"/);
+});
+
+test("options, navigation, recent sorts and help popovers are available on full pages", () => {
+    let popup = pluginFile("popup.html");
+    let library = pluginFile("library.html");
+    let options = pluginFile("options.html");
+    let optionsScript = pluginFile("js", "OptionsPage.js");
+    assert.match(popup, /class="pageNavigation"/);
+    assert.match(library, /popup\.html\?mode=acquire/);
+    assert.match(options, /popup\.html\?mode=acquire/);
+    assert.match(library, /recentAdded/);
+    assert.match(library, /recentUpdated/);
+    assert.match(options, /id="advancedOptionsTable"/);
+    assert.match(options, /openCompanionButton/);
+    assert.match(options, /Current provider activation is blocked/);
+    assert.match(optionsScript, /companion-staging\.html/);
+    assert.match(popup, /popovertarget="defaultParserHelp"/);
+    assert.match(options, /popovertarget="customFilenameHelp"/);
+    assert.match(options, /popovertarget="seriesPageHelp"/);
+    assert.match(options, /Learn more/);
+    assert.match(pluginFile("js", "LibraryPage.js"), /recentAdded[\s\S]*b\.addedAt - a\.addedAt/);
+    assert.match(pluginFile("js", "LibraryPage.js"), /recentUpdated[\s\S]*b\.updatedAt - a\.updatedAt/);
+    assert.match(pluginFile("js", "Library.js"), /LibAddedAt/);
+    assert.match(pluginFile("js", "Library.js"), /LibUpdatedAt/);
 });
 
 test("download-after-update is edited on the library page and read from preferences", () => {

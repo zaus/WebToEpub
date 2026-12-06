@@ -329,23 +329,6 @@ var main = (function() {
         document.getElementById("reloadButton").hidden = !enable;
     }
 
-    function onAdvancedOptionsClick() {
-        let section =  getAdvancedOptionsSection();
-        section.hidden = !section.hidden;
-        section = getAdditionalMetadataSection();
-        section.hidden = !userPreferences.ShowMoreMetadataOptions.value;
-    }
-
-    function onShowMoreMetadataOptionsClick() {
-        let section = getAdditionalMetadataSection();
-        section.hidden = !section.hidden;
-    }
-
-    function onStylesheetToDefaultClick() {
-        document.getElementById("stylesheetInput").value = EpubMetaInfo.getDefaultStyleSheet();
-        userPreferences.readFromUi();
-    }
-
     async function openInitialPage() {
         // Acquirable source (a parser exists for its URL) -> acquisition page, otherwise -> library page.
         // The originating tab ID is passed through so either page can acquire from that tab.
@@ -399,6 +382,9 @@ var main = (function() {
         let query = new URLSearchParams(window.location.search);
         if (query.has("task")) {
             consumeLibraryAcquisitionTasks().catch(error => ErrorLog.showErrorMessage(error));
+            return;
+        }
+        if (query.get("mode") === "acquire") {
             return;
         }
         getActiveTabDOM(extractTabIdFromQueryParameter());
@@ -482,26 +468,6 @@ var main = (function() {
         return document.getElementById("AdditionalMetadatatable");
     }
 
-    function getAdvancedOptionsSection() {
-        return document.getElementById("advancedOptionsSection");
-    }
-
-    function onSeriesPageHelp() {
-        chrome.tabs.create({ url: "https://github.com/dteviot/WebToEpub/wiki/FAQ#using-baka-tsuki-series-page-parser" });
-    }
-
-    function onCustomFilenameHelp() {
-        chrome.tabs.create({ url: "https://github.com/dteviot/WebToEpub/wiki/Advanced-Options#custom-filename" });
-    }
-
-    function onDefaultParserHelp() {
-        chrome.tabs.create({ url: "https://github.com/dteviot/WebToEpub/wiki/FAQ#how-to-convert-a-new-site-using-the-default-parser" });
-    }
-
-    function onReadOptionsFromFile(event) {
-        userPreferences.readFromFile(event, populateControls);
-    }
-
     function onReadingListCheckboxClicked() {
         let url = parser.state.chapterListUrl;
         let checked = UserPreferences.getReadingListCheckbox().checked;
@@ -563,23 +529,14 @@ var main = (function() {
         document.getElementById("diagnosticsCheckBoxInput").onclick = onDiagnosticsClick;
         document.getElementById("reloadButton").onclick = populateControls;
         getManuallySelectParserTag().onchange = populateControls;
-        document.getElementById("advancedOptionsButton").onclick = onAdvancedOptionsClick;
-        document.getElementById("ShowMoreMetadataOptionsCheckbox").addEventListener("change", () => onShowMoreMetadataOptionsClick());
         document.getElementById("LibAddToLibrary").addEventListener("click", function() {fetchContentAndPackEpub.call(this).catch(err => ErrorLog.showErrorMessage(err));});
         document.getElementById("LibPauseToLibrary").addEventListener("click", pauseToLibrary);
         document.getElementById("seriesIndexInput").addEventListener("beforeinput", (event) => seriesIndexInpuValidator(event));
         document.getElementById("manualDelayPerChapterTag").addEventListener("beforeinput", (event) => manualDelayPerChapterValidator(event));
-        document.getElementById("stylesheetToDefaultButton").onclick = onStylesheetToDefaultClick;
-        document.getElementById("resetButton").onclick = resetUI;
         document.getElementById("clearCoverImageUrlButton").onclick = clearCoverUrl;
-        document.getElementById("seriesPageHelpButton").onclick = onSeriesPageHelp;
-        document.getElementById("CustomFilenameHelpButton").onclick = onCustomFilenameHelp;
-        document.getElementById("defaultParserHelpButton").onclick = onDefaultParserHelp;
         getLoadAndAnalyseButton().onclick = onLoadAndAnalyseButtonClick;
         document.getElementById("loadMetadataButton").onclick = onLoadMetadataButtonClick;
 
-        document.getElementById("writeOptionsButton").onclick = () => userPreferences.writeToFile();
-        document.getElementById("readOptionsInput").onchange = onReadOptionsFromFile;
         UserPreferences.getReadingListCheckbox().onclick = onReadingListCheckboxClicked;
         document.getElementById("viewFiltersButton").onclick = () => sbFiltersShow();
         document.getElementById("sbClose").onclick = () => sbHide();
@@ -683,7 +640,6 @@ var main = (function() {
         if (isRunningInTabMode()) { 
             ErrorLog.SuppressErrorLog =  false;
             localizeHtmlPage();
-            getAdvancedOptionsSection().hidden = !userPreferences.advancedOptionsVisibleByDefault.value;
             getAdditionalMetadataSection().hidden = !userPreferences.ShowMoreMetadataOptions.value;
             addEventHandlers();
             populateControls();

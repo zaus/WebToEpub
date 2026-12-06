@@ -41,7 +41,7 @@ class LibraryPage {
 
     applyTheme() {
         this.read("themeColor").then(items => {
-            let theme = items.themeColor || "";
+            let theme = items.themeColor || window.localStorage.getItem("themeColor") || "";
             document.documentElement.dataset.libraryTheme = theme === "LightMode"
                 ? "light"
                 : theme === "DarkMode" ? "dark" : "";
@@ -108,6 +108,8 @@ class LibraryPage {
                 url: items["LibStoryURL" + id] || "",
                 cover: items["LibCover" + id] || "",
                 count: parseInt(items["LibNewChapterCount" + id] || "0", 10),
+                addedAt: Date.parse(items["LibAddedAt" + id]) || 0,
+                updatedAt: Date.parse(items["LibUpdatedAt" + id]) || 0,
                 locked: items["LibLocked" + id] === true
             };
         }));
@@ -115,6 +117,10 @@ class LibraryPage {
             books.sort((a, b) => a.title.localeCompare(b.title));
         } else if (this.sort.value === "new") {
             books.sort((a, b) => b.count - a.count);
+        } else if (this.sort.value === "recentAdded") {
+            books.sort((a, b) => b.addedAt - a.addedAt);
+        } else if (this.sort.value === "recentUpdated") {
+            books.sort((a, b) => b.updatedAt - a.updatedAt);
         }
         this.status.textContent = books.length === 1 ? "1 book" : books.length + " books";
         this.updateSelectionSummary();

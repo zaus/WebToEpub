@@ -148,7 +148,10 @@ class UserPreferences { // eslint-disable-line no-unused-vars
         this.disableImageResError = this.addPreference("disableImageResError", "disableImageResErrorCheckbox", false);
         this.disableWebpImageFormatError = this.addPreference("disableWebpImageFormatError", "disableWebpImageFormatErrorCheckbox", false);
 
-        document.getElementById("themeColorTag").addEventListener("change", UserPreferences.SetTheme);
+        let themeControl = document.getElementById("themeColorTag");
+        if (themeControl) {
+            themeControl.addEventListener("change", UserPreferences.SetTheme);
+        }
     }
 
     /** @private */
@@ -297,7 +300,8 @@ class UserPreferences { // eslint-disable-line no-unused-vars
     }
 
     static SetTheme() {
-        let theme = document.querySelector("#themeColorTag").value;
+        let themeControl = document.querySelector("#themeColorTag");
+        let theme = themeControl?.value ?? window.localStorage.getItem("themeColor") ?? "";
         document.documentElement.dataset.wepubTheme = theme === "LightMode"
             ? "light"
             : theme === "DarkMode" ? "dark" : "";
