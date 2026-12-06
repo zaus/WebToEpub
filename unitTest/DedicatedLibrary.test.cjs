@@ -12,9 +12,12 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.83");
+    assert.equal(manifest.version, "1.0.14.84");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
+    let utilIndex = library.indexOf("js/Util.js");
+    let packerIndex = library.indexOf("js/EpubPacker.js");
+    assert.ok(utilIndex >= 0 && utilIndex < packerIndex, "Util.js must load before EpubPacker.js");
     assert.match(css, /grid-template-columns/);
     assert.match(css, /data-library-theme="light"/);
     assert.match(css, /data-library-theme="dark"/);
