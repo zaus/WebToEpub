@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.84");
+    assert.equal(manifest.version, "1.0.14.85");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     let utilIndex = library.indexOf("js/Util.js");
@@ -63,6 +63,13 @@ test("opening the extension picks acquisition for acquirable pages and the libra
     assert.match(main, /parserFactory\.fetchByUrl\(tab\.url\)/);
     assert.match(main, /acquirable \? "popup\.html" : "library\.html"/);
     assert.doesNotMatch(main, /onLibraryClick|getLibrarySection|hiddenBib/);
+});
+
+test("automated library tasks suppress download prompts and do not wait for local saves", () => {
+    let main = pluginFile("js", "main.js");
+    assert.match(main, /libbackgroundupdate: "yes"/);
+    assert.match(main, /noDownloadPopup\.value \|\| automatedLibraryTask/);
+    assert.match(main, /overwriteExisting, backgroundDownload, !automatedLibraryTask/);
 });
 
 test("library page can reach acquisition for the page it was opened from", () => {

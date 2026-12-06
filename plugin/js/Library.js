@@ -11,9 +11,9 @@ class Library { // eslint-disable-line no-unused-vars
         Library.userPreferences = userPreferences;
     }
 
-    async LibAddToLibrary(AddEpub, fileName, startingUrlInput, overwriteExisting, backgroundDownload) {
+    async LibAddToLibrary(AddEpub, fileName, startingUrlInput, overwriteExisting, backgroundDownload, waitForDownload = true) {
         return Library.LibQueueAcquisition(startingUrlInput, () =>
-            this.LibAddToLibraryQueued(AddEpub, fileName, startingUrlInput, overwriteExisting, backgroundDownload));
+            this.LibAddToLibraryQueued(AddEpub, fileName, startingUrlInput, overwriteExisting, backgroundDownload, waitForDownload));
     }
 
     static async LibQueueAcquisition(url, operation) {
@@ -33,7 +33,7 @@ class Library { // eslint-disable-line no-unused-vars
         }
     }
 
-    async LibAddToLibraryQueued(AddEpub, fileName, startingUrlInput, overwriteExisting, backgroundDownload) {
+    async LibAddToLibraryQueued(AddEpub, fileName, startingUrlInput, overwriteExisting, backgroundDownload, waitForDownload) {
         Library.LibNotifyLibraryBusy();
         let CurrentLibStoryIds = await Library.LibGetStorageIDsForWrite();
         let CurrentLibStoryURLKeys = CurrentLibStoryIds.map(a => "LibStoryURL" + a);
@@ -65,13 +65,20 @@ class Library { // eslint-disable-line no-unused-vars
                     ErrorLog.showErrorMessage(UIText.Error.errorIllegalFileName(fileName, Download.illegalWindowsFileNameChars));
                     return;
                 }
-                let download = await Download.save(MergedEpub, fileName.trim(), overwriteExisting, backgroundDownload);
-                try {
-                    await Library.LibSetInStorage({["LibNewChapterCount" + LibidURL]: "-1"});
-                } catch (error) {
-                    throw new Error("The download request returned, but the chapter marker could not be saved: " + error.message);
+                let download = () => Download.save(MergedEpub, fileName.trim(), overwriteExisting, backgroundDownload)
+                    .then(async result => {
+                        try {
+                            await Library.LibSetInStorage({["LibNewChapterCount" + LibidURL]: "-1"});
+                        } catch (error) {
+                            throw new Error("The download request returned, but the chapter marker could not be saved: " + error.message);
+                        }
+                        return result;
+                    });
+                if (waitForDownload) {
+                    return download();
                 }
-                return download;
+                Promise.resolve().then(download).catch(error => Library.LibReportError(error));
+                return MergedEpub;
             } else {
                 return new Promise((resolve) => {resolve();});
             }

@@ -169,10 +169,12 @@ var main = (function() {
         main.getPackEpubButton().disabled = false;
         replaceLibAddToLibrary();
         let overwriteExisting = userPreferences.overwriteExistingEpub.value;
-        let backgroundDownload = userPreferences.noDownloadPopup.value;
+        let automatedLibraryTask = libclick.dataset.libbackgroundupdate === "yes";
+        let backgroundDownload = userPreferences.noDownloadPopup.value || automatedLibraryTask;
         let fileName = Download.CustomFilename();
         if ("yes" == libclick.dataset.libclick || util.getSleepController().signal.aborted) {
-            await library.LibAddToLibrary(content, fileName, document.getElementById("startingUrlInput").value, overwriteExisting, backgroundDownload);
+            await library.LibAddToLibrary(content, fileName, document.getElementById("startingUrlInput").value,
+                overwriteExisting, backgroundDownload, !automatedLibraryTask);
         } else {
             await Download.save(content, fileName, overwriteExisting, backgroundDownload);
         }
@@ -413,7 +415,7 @@ var main = (function() {
             setUiFieldToValue("startingUrlInput", task.url);
             await onLoadAndAnalyseButtonClick();
             if (task.action === "update" || task.action === "acquire") {
-                let trigger = {dataset: {libclick: "yes"}};
+                let trigger = {dataset: {libclick: "yes", libbackgroundupdate: "yes"}};
                 await fetchContentAndPackEpub.call(trigger);
             }
         }

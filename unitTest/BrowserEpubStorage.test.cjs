@@ -1084,6 +1084,39 @@ test("same-book acquisition waits for the prior download and chapter marker", as
     assert.equal(values.LibNewChapterCount7, "-1");
 });
 
+test("automated library updates do not wait for the optional local download", async () => {
+    let values = {LibArray: [7], LibStoryURL7: "url", LibFilename7: "title", LibEpub7: "existing"};
+    let {context} = createLibraryContext(values);
+    setupMergedDownload(context);
+    let finishDownload;
+    context.Download.save = (blob, filename, overwrite, background) => {
+        assert.equal(blob, "merged");
+        assert.equal(background, true);
+        return new Promise(resolve => { finishDownload = resolve; });
+    };
+    context.chrome.storage.local.set = (items, callback) => { Object.assign(values, items); callback(); };
+    let operation = vm.runInContext('new Library().LibAddToLibrary("epub", "book.epub", "url", false, true, false)', context);
+    assert.equal(await operation, "merged");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(typeof finishDownload, "function");
+    assert.equal(values.LibNewChapterCount7, undefined);
+    finishDownload("downloaded");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(values.LibNewChapterCount7, "-1");
+});
+
+test("automated local download failures do not fail a completed library update", async () => {
+    let values = {LibArray: [7], LibStoryURL7: "url", LibFilename7: "title", LibEpub7: "existing"};
+    let {context} = createLibraryContext(values);
+    setupMergedDownload(context);
+    context.Download.save = async () => { throw new Error("Download failed"); };
+    vm.runInContext('Library.LibReportError = error => { reported = error; }', context);
+    let result = await vm.runInContext('new Library().LibAddToLibrary("epub", "book.epub", "url", false, true, false)', context);
+    assert.equal(result, "merged");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(context.reported.message, /Download failed/);
+});
+
 test("merged download preserves the chapter marker on download failure", async () => {
     let values = {LibArray: [7], LibStoryURL7: "url", LibFilename7: "title", LibEpub7: "existing", LibNewChapterCount7: 4};
     let {context} = createLibraryContext(values);
