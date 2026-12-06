@@ -7,7 +7,7 @@ class LibraryPage {
         this.sort = document.getElementById("librarySort");
         this.dialog = document.getElementById("libraryMetadataDialog");
         this.form = document.getElementById("libraryMetadataForm");
-        this.selectAll = document.getElementById("librarySelectAll");
+        this.selectAllInput = document.getElementById("librarySelectAll");
         this.draggedId = null;
         this.activeBook = null;
         this.selected = new Set();
@@ -362,7 +362,7 @@ class LibraryPage {
 
     updateSelectionSummary() {
         let cardIds = [...document.querySelectorAll(".libraryCard")].map(card => card.dataset.bookId);
-        this.selectAll.checked = cardIds.length > 0 && cardIds.every(id => this.selected.has(id));
+        this.selectAllInput.checked = cardIds.length > 0 && cardIds.every(id => this.selected.has(id));
     }
 
     async selectAll(checked) {

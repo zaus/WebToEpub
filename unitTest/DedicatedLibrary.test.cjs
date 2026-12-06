@@ -30,6 +30,8 @@ test("library is a separate full page with its own stylesheet and script", () =>
     assert.match(script, /saveMetadata/);
     assert.match(script, /queueAcquisition/);
     assert.match(script, /splitButton/);
+    assert.match(script, /selectAllInput/);
+    assert.doesNotMatch(script, /this\.selectAll =/);
     assert.match(script, /Library\.LibGetMetadata/);
     assert.match(script, /window\.confirm/);
     assert.doesNotMatch(pluginFile("js", "Library.js"), /LibRenderSavedEpubs|AppendHtmlInDiv|LibOpenShelfMetadata|static async LibEditMetadata\(/);
