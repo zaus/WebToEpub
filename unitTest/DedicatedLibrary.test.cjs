@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.82");
+    assert.equal(manifest.version, "1.0.14.83");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     assert.match(css, /grid-template-columns/);

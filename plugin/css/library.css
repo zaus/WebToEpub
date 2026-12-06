@@ -89,7 +89,6 @@ main {
 
 .libraryCard {
 	min-width: 0;
-	overflow: hidden;
 	border: 1px solid var(--library-border);
 	border-radius: 10px;
 	background: var(--library-panel);
@@ -98,6 +97,20 @@ main {
 
 .libraryCard.dragging {
 	opacity: 0.5;
+}
+.libraryCard.locked {
+	opacity: 0.5;
+	position: relative;
+
+	&::after {
+		content: "🔒";
+		position: absolute;
+		top: 50%;
+		left: 8%;
+		transform: translate(-50%, -50%);
+		font-size: 24px;
+		color: var(--library-muted);
+	}
 }
 
 .librarySelection {
@@ -127,6 +140,7 @@ main {
 	min-height: 230px;
 	max-height: 300px;
 	border: 0;
+	border-radius: 10px 10px 0 0; /* since card no longer overflow auto */
 	padding: 0;
 	background: var(--library-panel-alt);
 	cursor: pointer;
@@ -181,7 +195,8 @@ main {
 
 .librarySplitAction > button {
 	flex: 1;
-	border-radius: 6px 0 0 6px;
+	border-radius: 6px 0 0 6px !important;
+	border-right-color: color-mix(in srgb, var(--library-border), black 18%) !important;
 }
 
 .libraryActionMenu {
@@ -252,6 +267,10 @@ main {
 
 .libraryControls button:hover,
 .libraryControls button:focus-visible,
+.libraryActions .librarySplitAction:hover > button,
+.libraryActions .librarySplitAction:focus-visible > button,
+.libraryActions .librarySplitAction:hover .libraryActionMenu summary,
+.libraryActions .librarySplitAction:focus-visible .libraryActionMenu summary,
 .libraryActions button:hover,
 .libraryActions button:focus-visible,
 .dialogHeader button:hover,

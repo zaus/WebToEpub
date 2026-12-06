@@ -126,13 +126,15 @@ class LibraryPage {
         for (let book of books) {
             let card = document.createElement("article");
             card.className = "libraryCard";
+            if (book.locked) {
+                card.classList.add("locked");
+            }
             card.dataset.bookId = book.id;
             card.draggable = this.sort.value === "manual";
 
-            let selection = document.createElement("label");
-            selection.className = "librarySelection";
             let checkbox = document.createElement("input");
             checkbox.type = "checkbox";
+            checkbox.className = "librarySelection";
             checkbox.checked = this.selected.has(book.id);
             checkbox.setAttribute("aria-label", "Select " + book.title);
             checkbox.addEventListener("change", () => {
@@ -140,7 +142,6 @@ class LibraryPage {
                 card.classList.toggle("selected", checkbox.checked);
                 this.updateSelectionSummary();
             });
-            selection.appendChild(checkbox);
 
             let coverButton = document.createElement("button");
             coverButton.type = "button";
@@ -154,13 +155,13 @@ class LibraryPage {
 
             let body = document.createElement("div");
             body.className = "libraryCardBody";
-            let titleRow = document.createElement("div");
+            let titleRow = document.createElement("label");
             titleRow.className = "libraryTitleRow";
             let title = document.createElement("h2");
             title.className = "libraryTitle";
             title.title = book.title;
             title.textContent = book.title;
-            titleRow.append(selection, title);
+            titleRow.append(checkbox, title);
             let count = document.createElement("p");
             count.className = "libraryCount";
             count.textContent = book.count > 0 ? book.count + " new chapters" : "";
@@ -187,25 +188,26 @@ class LibraryPage {
                 "Update",
                 () => this.queueAcquisition([{id: book.id, url: book.url, action: "update"}]),
                 [
-                    ["Metadata", () => this.showMetadata(book)],
+                    ["Metadata", () => this.showMetadata(book), "Edit the book's metadata"],
                     [book.locked ? "Unlock" : "Lock", async () => {
                         await Library.LibToggleLock(null, book.id);
-                        await this.load();
-                    }],
-                    ["Merge EPUB", () => mergeInput.click()],
+                        // await this.load();
+                        this.shelf.querySelector(`[data-id="${book.id}"]`)?.classList.toggle("locked", !book.locked);
+                    }, `${(book.locked ? "Unl" : "L")}ock the book, ${(book.locked ? "allowing" : "preventing")} further updates`],
+                    ["Merge EPUB", () => mergeInput.click(), "Merge an EPUB file into this book"],
                     ["Delete", async () => {
                         if (window.confirm("Delete \"" + book.title + "\" from the library?")) {
                             await this.deleteBook(book);
                         }
-                    }]
+                    }, "Delete the book from the library"]
                 ]
             ));
             actions.appendChild(this.splitButton(
                 "Preview",
                 () => this.queueAcquisition([{id: book.id, url: book.url, action: "preview"}]),
                 [
-                    ["Go to Source", () => chrome.tabs.create({url: book.url})],
-                    ["Download", () => this.download(book)]
+                    ["Go to Source", () => chrome.tabs.create({url: book.url}), "Open the book's source in a new tab"],
+                    ["Download", () => this.download(book), "Download the book as an EPUB"]
                 ]
             ));
             actions.appendChild(mergeInput);
@@ -218,10 +220,13 @@ class LibraryPage {
         }
     }
 
-    actionButton(label, handler, pressed = false) {
+    actionButton(label, handler, pressed = false, description = "") {
         let button = document.createElement("button");
         button.type = "button";
         button.textContent = label;
+        if (description) {
+            button.title = description;
+        }
         if (pressed) {
             button.setAttribute("aria-pressed", "true");
         }
@@ -240,11 +245,11 @@ class LibraryPage {
         toggle.textContent = "▾";
         let list = document.createElement("div");
         list.className = "libraryActionMenuItems";
-        for (let [label, handler] of secondaryActions) {
+        for (let [label, handler, description] of secondaryActions) {
             list.appendChild(this.actionButton(label, async () => {
                 menu.open = false;
                 await handler();
-            }));
+            }, false, description));
         }
         menu.append(toggle, list);
         group.append(primary, menu);

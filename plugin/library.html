@@ -37,17 +37,17 @@
 		<div class="libraryBatchToolbar" aria-label="Library batch actions">
 			<fieldset title="Actions apply only to checked books">
 				<legend>Selected</legend>
-				<label><input id="librarySelectAll" type="checkbox"> Select all</label>
-				<button id="libraryUpdateSelected" type="button" title="Queue updates for checked books">Update</button>
-				<button id="libraryDownloadSelected" type="button" title="Download copies of the checked books">Download</button>
-				<button id="libraryDeleteSelected" type="button" title="Remove the checked books after confirmation">Delete</button>
+				<label title="Select All"><input id="librarySelectAll" type="checkbox">All</label>
+				<button id="libraryUpdateSelected" type="button" title="Update selected: queue updates for checked books">⭯</button>
+				<button id="libraryDownloadSelected" type="button" title="Download selected: download copies of the checked books">⤓</button>
+				<button id="libraryDeleteSelected" type="button" title="Delete selected: remove the checked books">🗑</button>
 			</fieldset>
 			<fieldset title="Actions apply to the library collection">
 				<legend>Library</legend>
-				<button id="libraryUpdateAll" type="button" title="Queue updates for every unlocked book">Update all unlocked</button>
-				<button id="libraryExport" type="button" title="Download an archive of library books and metadata">Export library</button>
-				<label class="libraryFileAction" title="Import a WebToEpub library archive or legacy options file">Import library<input id="libraryImport" type="file" accept=".zip,.json,.txt" hidden></label>
-				<button id="libraryClear" type="button" title="Delete every library entry after confirmation">Clear library</button>
+				<button id="libraryUpdateAll" type="button" title="🔄 Queue updates for every unlocked book">⭯</button>
+				<button id="libraryExport" type="button" title="📥 Export library: download an archive of library books and metadata">⤓</button>
+				<label class="libraryFileAction" title="📤 Import library: upload a WebToEpub library archive or legacy options file">⤒<input id="libraryImport" type="file" accept=".zip,.json,.txt" hidden></label>
+				<button id="libraryClear" type="button" title="❌ Clear library: delete every library entry">🗑</button>
 			</fieldset>
 			<fieldset title="Add books to the library">
 				<legend>Acquire</legend>
