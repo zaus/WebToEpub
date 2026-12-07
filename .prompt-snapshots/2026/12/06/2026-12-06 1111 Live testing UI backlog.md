@@ -53,3 +53,14 @@ Exact prompt:
 >     at populateMetaInfo (ext://js/main.js:93:9)
 
 The translator and file-author-as controls are parser-populated per-book metadata, not persistent preferences. Restored both hidden rows to `popup.html`, removed them from Options, bumped the extension to `1.0.14.88`, and added regression assertions. Focused tests and `npm run lint` pass.
+
+## Third follow-up bug report at 2026-12-07
+
+Exact prompt:
+
+> encountered another error; please launch each page and check for further errors
+>
+> TypeError: Cannot set properties of null (setting 'hidden')
+>     at setUiToDefaultState (ext://js/main.js:67:70)
+
+Removed acquisition dependencies on moved Options-only controls, including parser row visibility writes and the chapters-page checkbox. Filename templates now read from loaded preferences rather than the moved DOM control. Bumped to `1.0.14.89`, added regressions, and smoke-launched Acquire, Library, and Options through Playwright with a mocked extension API; all three reported no page errors. Focused tests and `npm run lint` pass.

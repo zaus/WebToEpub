@@ -28,7 +28,7 @@ class Download {
     }
 
     static CustomFilename() {
-        let CustomFilename = document.getElementById("CustomFilenameInput").value;
+        let CustomFilename = main.getUserPreferences().CustomFilename.value;
         let ToReplace = {
             "%URL_hostname%": (new URL(document.getElementById("startingUrlInput").value))?.hostname,
             "%Title%": document.getElementById("titleInput").value,

@@ -145,8 +145,6 @@ class BakaTsukiParser extends Parser {
     }
 
     populateUIImpl() {
-        document.getElementById("highestResolutionImagesRow").hidden = false;
-        document.getElementById("unSuperScriptAlternateTranslations").hidden = false; 
         document.getElementById("imageSection").hidden = false;
         document.getElementById("outputSection").hidden = true;
         document.getElementById("translatorRow").hidden = false;

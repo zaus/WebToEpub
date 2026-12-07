@@ -30,7 +30,6 @@ class UltimaguilParser extends Parser {
     }
 
     populateUIImpl() {
-        document.getElementById("highestResolutionImagesRow").hidden = false;
     }
 
     webPageToEpubItems(webPage, epubItemIndex) {

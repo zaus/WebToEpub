@@ -64,8 +64,6 @@ var main = (function() {
     }
 
     function setUiToDefaultState() {
-        document.getElementById("highestResolutionImagesRow").hidden = true;
-        document.getElementById("unSuperScriptAlternateTranslations").hidden = true; 
         document.getElementById("imageSection").hidden = true;
         document.getElementById("outputSection").hidden = false;
         document.getElementById("translatorRow").hidden = true;
@@ -148,7 +146,7 @@ var main = (function() {
         }
 
         if ("yes" == libclick.dataset.libclick) {
-            if (document.getElementById("chaptersPageInChapterListCheckbox").checked) {
+            if (userPreferences.chaptersPageInChapterList.value) {
                 ErrorLog.showErrorMessage(UIText.Error.errorAddToLibraryLibraryAddPageWithChapters);
                 return;
             }
