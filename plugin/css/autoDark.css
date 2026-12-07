@@ -11,5 +11,7 @@
 
         button:hover {
             color: #222222;
+            background: linear-gradient(to bottom, #f6f6f6 5%, #ffffff 100%);
+            background-color: #f6f6f6;
         }
 }
