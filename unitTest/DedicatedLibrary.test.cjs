@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.89");
+    assert.equal(manifest.version, "1.0.14.90");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     let utilIndex = library.indexOf("js/Util.js");
@@ -89,6 +89,10 @@ test("download-after-update is edited on the library page and read from preferen
     let libraryJs = pluginFile("js", "Library.js");
     assert.match(library, /id="libraryDownloadAfterUpdate"/);
     assert.match(script, /LibDownloadEpubAfterUpdate/);
+    assert.match(script, /localStorage\.getItem\("LibDownloadEpubAfterUpdate"\).*checked/s);
+    assert.match(script, /chrome\.storage\.onChanged\.addListener/);
+    assert.match(script, /LibNewChapterCount/);
+    assert.match(library, /after you run an Update action/);
     assert.match(libraryJs, /LibShouldDownloadAfterUpdate/);
 });
 

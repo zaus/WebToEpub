@@ -15,9 +15,11 @@ class LibraryPage {
         this.readingList.readFromLocalStorage();
         this.externalStorage = null;
         this.storageReady = this.initializeExternalStorage();
+        let downloadAfterUpdate = this.downloadAfterUpdateElement();
+        downloadAfterUpdate.checked = window.localStorage.getItem("LibDownloadEpubAfterUpdate") === "true";
         Library.userPreferences = {
             readingList: this.readingList,
-            LibDownloadEpubAfterUpdate: {value: this.downloadAfterUpdateElement().checked},
+            LibDownloadEpubAfterUpdate: {value: downloadAfterUpdate.checked},
             loadReadingListFromJson: json => {
                 let value = json.ReadingList ?? json;
                 this.readingList.epubs = ReadingList.fromJson(JSON.stringify(value)).epubs;
@@ -33,6 +35,14 @@ class LibraryPage {
             }
         });
         window.addEventListener("wepub-library-error", event => this.showError(event.detail.error));
+        chrome.storage.onChanged.addListener((changes, areaName) => {
+            if (areaName === "local" && Object.keys(changes).some(key =>
+                key === "LibArray" || key.startsWith("LibEpub") || key.startsWith("LibNewChapterCount") ||
+                key.startsWith("LibUpdatedAt") || key.startsWith("LibFilename") || key.startsWith("LibLocked")
+            )) {
+                this.load().catch(error => this.showError(error));
+            }
+        });
     }
 
     downloadAfterUpdateElement() {
@@ -525,7 +535,6 @@ byId("libraryUpload").addEventListener("change", event => libraryPage.uploadEpub
 byId("libraryAddSources").addEventListener("click", () => libraryPage.acquireUrls().catch(error => libraryPage.showError(error)));
 
 let downloadAfterUpdate = byId("libraryDownloadAfterUpdate");
-downloadAfterUpdate.checked = window.localStorage.getItem("LibDownloadEpubAfterUpdate") === "true";
 downloadAfterUpdate.addEventListener("change", () => {
     let enabled = downloadAfterUpdate.checked;
     window.localStorage.setItem("LibDownloadEpubAfterUpdate", String(enabled));

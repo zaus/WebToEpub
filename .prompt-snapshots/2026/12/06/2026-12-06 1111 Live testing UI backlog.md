@@ -64,3 +64,11 @@ Exact prompt:
 >     at setUiToDefaultState (ext://js/main.js:67:70)
 
 Removed acquisition dependencies on moved Options-only controls, including parser row visibility writes and the chapters-page checkbox. Filename templates now read from loaded preferences rather than the moved DOM control. Bumped to `1.0.14.89`, added regressions, and smoke-launched Acquire, Library, and Options through Playwright with a mocked extension API; all three reported no page errors. Focused tests and `npm run lint` pass.
+
+## Library update feedback report at 2026-12-07
+
+Exact prompt:
+
+> I don't think 'autodownload new chapters' option is doing anything, and the library page used to show a green message when new chapters were available for a book -- the acquisition page for one of the books in my library has new 47th chapter, but it's not reflected on the library page
+
+Found two issues: the library page initialized the autodownload runtime preference from the unchecked DOM default before restoring localStorage, and storage updates made by the acquisition tab did not refresh an already-open library tab. Restored the checkbox before constructing `Library.userPreferences`, added `chrome.storage.onChanged` reloads for library fields, and clarified that autodownload runs after an explicit Update action rather than polling sources. Bumped to `1.0.14.90`; smoke tests confirmed the persisted checkbox and no page errors, with focused tests and lint passing.
