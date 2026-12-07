@@ -532,7 +532,6 @@ var main = (function() {
         document.getElementById("LibAddToLibrary").addEventListener("click", function() {fetchContentAndPackEpub.call(this).catch(err => ErrorLog.showErrorMessage(err));});
         document.getElementById("LibPauseToLibrary").addEventListener("click", pauseToLibrary);
         document.getElementById("seriesIndexInput").addEventListener("beforeinput", (event) => seriesIndexInpuValidator(event));
-        document.getElementById("manualDelayPerChapterTag").addEventListener("beforeinput", (event) => manualDelayPerChapterValidator(event));
         document.getElementById("clearCoverImageUrlButton").onclick = clearCoverUrl;
         getLoadAndAnalyseButton().onclick = onLoadAndAnalyseButtonClick;
         document.getElementById("loadMetadataButton").onclick = onLoadMetadataButtonClick;
@@ -550,11 +549,6 @@ var main = (function() {
         }
     }
 
-    function manualDelayPerChapterValidator(event) {
-        if (event.data && !/^[0-9]+$/.test(event.data)) {
-            event.preventDefault();
-        }
-    }
 	
     // Additional metadata
     async function autosearchadditionalmetadata() {

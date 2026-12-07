@@ -28,3 +28,15 @@ Implemented all items in the Live Testing Features + Bugfixs backlog: Recently A
 - Unique page element IDs validated.
 - Options controller syntax validated.
 - `npm run lint` passed, including packaging and ESLint.
+
+## Follow-up bug report at 2026-12-07 05:32
+
+Exact prompt:
+
+> moving the options broke the acquisition page:
+>
+> Uncaught (in promise) TypeError: Cannot read properties of null (reading 'addEventListener')
+>     at addEventHandlers (main.js:535:60)
+>     at window.onload (main.js:644:13)
+
+The acquisition startup still referenced `manualDelayPerChapterTag`, which had moved to Options. Removed that acquisition-page listener and moved whole-number validation to `OptionsPage.js`. Bumped the extension to `1.0.14.87` and added a regression assertion. Focused tests and `npm run lint` pass.

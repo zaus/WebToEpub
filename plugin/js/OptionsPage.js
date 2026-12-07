@@ -12,6 +12,12 @@ function localizeOptionsPage() {
 	}
 }
 
+function validateWholeNumber(event) {
+	if (event.data && !/^[0-9]+$/.test(event.data)) {
+		event.preventDefault();
+	}
+}
+
 function openExtensionPage(path) {
 	chrome.tabs.create({url: chrome.runtime.getURL(path)});
 }
@@ -30,6 +36,7 @@ document.getElementById("stylesheetToDefaultButton").addEventListener("click", (
 	userPreferences.readFromUi();
 });
 document.getElementById("resetButton").addEventListener("click", resetPreferences);
+document.getElementById("manualDelayPerChapterTag").addEventListener("beforeinput", validateWholeNumber);
 document.getElementById("writeOptionsButton").addEventListener("click", () => userPreferences.writeToFile());
 document.getElementById("readOptionsInput").addEventListener("change", event => {
 	userPreferences.readFromFile(event, () => window.location.reload());

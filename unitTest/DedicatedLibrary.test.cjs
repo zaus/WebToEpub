@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.86");
+    assert.equal(manifest.version, "1.0.14.87");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     let utilIndex = library.indexOf("js/Util.js");
@@ -64,6 +64,8 @@ test("options, navigation, recent sorts and help popovers are available on full 
     assert.match(options, /openCompanionButton/);
     assert.match(options, /Current provider activation is blocked/);
     assert.match(optionsScript, /companion-staging\.html/);
+    assert.match(optionsScript, /manualDelayPerChapterTag/);
+    assert.doesNotMatch(pluginFile("js", "main.js"), /getElementById\("manualDelayPerChapterTag"\)/);
     assert.match(popup, /popovertarget="defaultParserHelp"/);
     assert.match(options, /popovertarget="customFilenameHelp"/);
     assert.match(options, /popovertarget="seriesPageHelp"/);
