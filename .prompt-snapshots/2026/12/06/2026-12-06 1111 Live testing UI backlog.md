@@ -40,3 +40,16 @@ Exact prompt:
 >     at window.onload (main.js:644:13)
 
 The acquisition startup still referenced `manualDelayPerChapterTag`, which had moved to Options. Removed that acquisition-page listener and moved whole-number validation to `OptionsPage.js`. Bumped the extension to `1.0.14.87` and added a regression assertion. Focused tests and `npm run lint` pass.
+
+## Second follow-up bug report at 2026-12-07
+
+Exact prompt:
+
+> acquisition page broke again
+>
+> TypeError: Cannot read properties of null (reading 'tagName')
+>     at Object.isTextInputField (ext://js/Util.js:824:25)
+>     at setUiFieldToValue (ext://js/main.js:99:18)
+>     at populateMetaInfo (ext://js/main.js:93:9)
+
+The translator and file-author-as controls are parser-populated per-book metadata, not persistent preferences. Restored both hidden rows to `popup.html`, removed them from Options, bumped the extension to `1.0.14.88`, and added regression assertions. Focused tests and `npm run lint` pass.

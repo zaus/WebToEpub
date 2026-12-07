@@ -12,7 +12,7 @@ test("library is a separate full page with its own stylesheet and script", () =>
     let library = pluginFile("library.html");
     let css = pluginFile("css", "library.css");
     let script = pluginFile("js", "LibraryPage.js");
-    assert.equal(manifest.version, "1.0.14.87");
+    assert.equal(manifest.version, "1.0.14.88");
     assert.match(library, /id="libraryShelf"/);
     assert.match(library, /js\/LibraryPage\.js/);
     let utilIndex = library.indexOf("js/Util.js");
@@ -47,6 +47,9 @@ test("acquisition page has no library UI beyond the add-to-library action", () =
     assert.doesNotMatch(popup, /id="LibShow|id="LibShelf|id="LibDownloadEpubAfterUpdate/);
     assert.match(popup, /id="LibAddToLibrary"/);
     assert.doesNotMatch(popup, /id="advancedOptionsButton"|id="advancedOptionsSection"/);
+    assert.match(popup, /id="translatorInput"/);
+    assert.match(popup, /id="fileAuthorAsInput"/);
+    assert.doesNotMatch(options, /id="translatorInput"|id="fileAuthorAsInput"/);
     assert.match(popup, /href="options.html"/);
 });
 
