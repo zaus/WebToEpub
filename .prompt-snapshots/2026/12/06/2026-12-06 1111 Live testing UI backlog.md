@@ -72,3 +72,11 @@ Exact prompt:
 > I don't think 'autodownload new chapters' option is doing anything, and the library page used to show a green message when new chapters were available for a book -- the acquisition page for one of the books in my library has new 47th chapter, but it's not reflected on the library page
 
 Found two issues: the library page initialized the autodownload runtime preference from the unchecked DOM default before restoring localStorage, and storage updates made by the acquisition tab did not refresh an already-open library tab. Restored the checkbox before constructing `Library.userPreferences`, added `chrome.storage.onChanged` reloads for library fields, and clarified that autodownload runs after an explicit Update action rather than polling sources. Bumped to `1.0.14.90`; smoke tests confirmed the persisted checkbox and no page errors, with focused tests and lint passing.
+
+## Pending-update attribution report at 2026-12-07
+
+Exact prompt:
+
+> so the green 'new chapters' indicator only shows up after the library has been scanned for updates? I think it's showing up on the wrong book though -- I manually updated a new chapter from the first book in my library, and the second book should have a pending update, but the green indicator is now showing on the first book.
+
+The original green count represented chapters already merged into a book but not yet downloaded locally, not chapters detected on another source. Implemented a distinct pending-source count: the card's Check action now loads the source through the acquisition parser, compares chapter URLs with the selected book EPUB by ID, and stores/refreshes that book's indicator. Updated cards show separate labels for available updates versus merged-but-undownloaded chapters. Successful merges clear the checked book's pending count. Bumped to `1.0.14.91`, with unit regressions and lint passing.

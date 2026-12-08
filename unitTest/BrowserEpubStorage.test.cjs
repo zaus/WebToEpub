@@ -245,6 +245,22 @@ test("library import sends EPUB and metadata to the selected adapter", async () 
     assert.deepEqual(Array.from(write[2].LibArray), [3, 4]);
 });
 
+test("source checks record pending chapters on the requested book", async () => {
+    let values = {LibPendingChapterCount7: 0};
+    let {context} = createLibraryContext(values);
+    context.chrome.storage.local.set = (items, callback) => { Object.assign(values, items); callback(); };
+    vm.runInContext(`
+        Library.LibGetSourceChapterListById = async id => {
+            if (id !== "7") throw new Error("Wrong book ID");
+            return ["chapter-1"];
+        };
+        Library.LibNotifyLibraryChanged = async () => {};
+    `, context);
+    let count = await vm.runInContext('Library.LibRecordAvailableChapters("7", ["chapter-1", "chapter-2"])', context);
+    assert.equal(count, 1);
+    assert.equal(values.LibPendingChapterCount7, 1);
+});
+
 test("legacy library IDs are discovered without rewriting metadata before the book write", async () => {
     let values = {LibEpub7: "old", LibStoryURL7: "url"};
     let {context} = createLibraryContext(values);

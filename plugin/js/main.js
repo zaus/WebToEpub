@@ -401,6 +401,9 @@ var main = (function() {
             if (task.action === "update" || task.action === "acquire") {
                 let trigger = {dataset: {libclick: "yes", libbackgroundupdate: "yes"}};
                 await fetchContentAndPackEpub.call(trigger);
+            } else if (task.action === "preview" && task.id != null) {
+                let sourceChapters = [...main.getCurrentParser().getPagesToFetch().keys()];
+                await Library.LibRecordAvailableChapters(task.id, sourceChapters);
             }
         }
         await new Promise((resolve, reject) => {

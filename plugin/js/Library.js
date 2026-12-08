@@ -704,6 +704,7 @@ class Library { // eslint-disable-line no-unused-vars
                 ["LibCover" + id]: book.cover,
                 ["LibFilename" + id]: book.filename,
                 ...(book.newChapterCount == null ? {} : {["LibNewChapterCount" + id]: book.newChapterCount}),
+                ["LibPendingChapterCount" + id]: book.pendingChapterCount ?? 0,
                 ...(book.locked == null ? {} : {["LibLocked" + id]: book.locked === true}),
                 ["LibAddedAt" + id]: book.addedAt || new Date().toISOString(),
                 ["LibUpdatedAt" + id]: book.updatedAt || book.addedAt || new Date().toISOString(),
@@ -751,6 +752,7 @@ class Library { // eslint-disable-line no-unused-vars
             ["LibStoryURL" + Id]: StoryURL,
             ["LibFilename" + Id]: Filename,
             ["LibNewChapterCount" + Id]: totalNewChapterCount,
+            ...(NewChapterCount > 0 ? {["LibPendingChapterCount" + Id]: 0} : {}),
             [addedKey]: storedAddedAt || updatedAt,
             ["LibUpdatedAt" + Id]: updatedAt,
             ["LibArray"]: CurrentLibStoryIds
@@ -828,7 +830,8 @@ class Library { // eslint-disable-line no-unused-vars
         await Library.LibRemoveStorageIDs(id);
         let keys = [
             "LibEpub" + id, storyKey, "LibFilename" + id, "LibCover" + id,
-            "LibNewChapterCount" + id, "LibLocked" + id, "LibAddedAt" + id, "LibUpdatedAt" + id
+            "LibNewChapterCount" + id, "LibPendingChapterCount" + id, "LibLocked" + id,
+            "LibAddedAt" + id, "LibUpdatedAt" + id
         ];
         if (story[storyKey] != null) {
             Library.userPreferences.readingList.tryDeleteEpubAndSave(story[storyKey]);
@@ -1043,7 +1046,7 @@ class Library { // eslint-disable-line no-unused-vars
         let currentIds = await Library.LibGetStorageIDsForWrite();
         let metadataKeys = currentIds.flatMap(id => [
             "LibStoryURL" + id, "LibCover" + id, "LibFilename" + id,
-            "LibNewChapterCount" + id, "LibLocked" + id, "LibAddedAt" + id, "LibUpdatedAt" + id
+            "LibNewChapterCount" + id, "LibPendingChapterCount" + id, "LibLocked" + id, "LibAddedAt" + id, "LibUpdatedAt" + id
         ]);
         let stored = await Library.LibReadStorageForWrite(metadataKeys);
         let storyUrls = currentIds.map(id => stored["LibStoryURL" + id]);
@@ -1084,6 +1087,7 @@ class Library { // eslint-disable-line no-unused-vars
                 filename: filename.replace(/\.epub$/i, ""),
                 sourceUrl: stored["LibStoryURL" + id] ?? "",
                 newChapterCount: String(stored["LibNewChapterCount" + id] ?? "0"),
+                pendingChapterCount: Number(stored["LibPendingChapterCount" + id] ?? 0),
                 locked: stored["LibLocked" + id] === true,
                 addedAt: stored["LibAddedAt" + id] || null,
                 updatedAt: stored["LibUpdatedAt" + id] || null,
@@ -1183,6 +1187,7 @@ class Library { // eslint-disable-line no-unused-vars
                     filename: metadata.filename,
                     storyURL: metadata.sourceUrl,
                     newChapterCount: metadata.newChapterCount ?? "0",
+                    pendingChapterCount: metadata.pendingChapterCount ?? 0,
                     locked: metadata.locked === true,
                     addedAt: metadata.addedAt,
                     updatedAt: metadata.updatedAt
@@ -1337,6 +1342,29 @@ class Library { // eslint-disable-line no-unused-vars
         return epub;
     }
 
+    static async LibRecordAvailableChapters(id, sourceChapters) {
+        let localChapters = await Library.LibGetSourceChapterListById(String(id));
+        let delta = Library.LibPreviewChapterDelta(localChapters, sourceChapters);
+        await Library.LibSetInStorage({["LibPendingChapterCount" + id]: delta.appended.length});
+        await Library.LibNotifyLibraryChanged();
+        return delta.appended.length;
+    }
+
+    static async LibGetSourceChapterListById(id) {
+        let EpubBase64 = await Library.LibRequireEpub(id);
+        let EpubReader = await new zip.Data64URIReader(EpubBase64);
+        let EpubZip = new zip.ZipReader(EpubReader, {useWebWorkers: false});
+        let EpubContent = (await EpubZip.getEntries()).filter(entry => entry.directory == false);
+        let contentEntry = EpubContent.find(entry => entry.filename == "OEBPS/content.opf");
+        if (!contentEntry) {
+            throw new Error("The library EPUB does not contain OEBPS/content.opf.");
+        }
+        let contentopftext = await contentEntry.getData(new zip.TextWriter());
+        let contentopf = new DOMParser().parseFromString(contentopftext, "text/html");
+        let chapters = [...contentopf.querySelectorAll("item")].filter(item => /^xhtml[0-9]+/.test(item.id));
+        return chapters.map(item => contentopf.getElementById("id." + item.id)?.textContent ?? "").filter(Boolean);
+    }
+
     static async LibGetSourceChapterList(url) {
         let CurrentLibStoryIds = await Library.LibGetStorageIDs();
         let CurrentLibStoryURLKeys = CurrentLibStoryIds.map(a => "LibStoryURL" + a);
@@ -1352,17 +1380,7 @@ class Library { // eslint-disable-line no-unused-vars
             return null;
         }
 
-        let EpubBase64 = await Library.LibRequireEpub(LibidURL);
-        let EpubReader = await new zip.Data64URIReader(EpubBase64);
-        let EpubZip = new zip.ZipReader(EpubReader, {useWebWorkers: false});
-        let EpubContent = await EpubZip.getEntries();
-        EpubContent = EpubContent.filter(a => a.directory == false);
-        let contentopftext = await EpubContent.filter( a => a.filename == "OEBPS/content.opf")[0].getData(new zip.TextWriter());
-        let contentopf = new DOMParser().parseFromString(contentopftext, "text/html");
-        let regex = new RegExp(/^xhtml[0-9]+/g);
-        let chapters = [...contentopf.querySelectorAll("item")].filter(a => (a.id.match(regex) != null));
-        let chaptersource = [...chapters.map(a => contentopf.getElementById("id." + a.id).innerText)];
-        return chaptersource;
+        return Library.LibGetSourceChapterListById(LibidURL);
     }
 
     static LibPreviewChapterDelta(localChapters, sourceChapters) {

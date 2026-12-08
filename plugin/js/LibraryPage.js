@@ -38,8 +38,8 @@ class LibraryPage {
         chrome.storage.onChanged.addListener((changes, areaName) => {
             if (areaName === "local" && Object.keys(changes).some(key =>
                 key === "LibArray" || key.startsWith("LibEpub") || key.startsWith("LibNewChapterCount") ||
-                key.startsWith("LibUpdatedAt") || key.startsWith("LibFilename") || key.startsWith("LibLocked")
-            )) {
+                key.startsWith("LibPendingChapterCount") || key.startsWith("LibUpdatedAt") ||
+                key.startsWith("LibFilename") || key.startsWith("LibLocked")            )) {
                 this.load().catch(error => this.showError(error));
             }
         });
@@ -118,6 +118,7 @@ class LibraryPage {
                 url: items["LibStoryURL" + id] || "",
                 cover: items["LibCover" + id] || "",
                 count: parseInt(items["LibNewChapterCount" + id] || "0", 10),
+                pendingCount: parseInt(items["LibPendingChapterCount" + id] || "0", 10),
                 addedAt: Date.parse(items["LibAddedAt" + id]) || 0,
                 updatedAt: Date.parse(items["LibUpdatedAt" + id]) || 0,
                 locked: items["LibLocked" + id] === true
@@ -180,7 +181,9 @@ class LibraryPage {
             titleRow.append(checkbox, title);
             let count = document.createElement("p");
             count.className = "libraryCount";
-            count.textContent = book.count > 0 ? book.count + " new chapters" : "";
+            count.textContent = book.pendingCount > 0
+                ? book.pendingCount + " new chapters available"
+                : book.count > 0 ? book.count + " chapters added; download available" : "";
             let actions = document.createElement("div");
             actions.className = "libraryActions";
             let mergeInput = document.createElement("input");
@@ -219,7 +222,7 @@ class LibraryPage {
                 ]
             ));
             actions.appendChild(this.splitButton(
-                "Preview",
+                "Check",
                 () => this.queueAcquisition([{id: book.id, url: book.url, action: "preview"}]),
                 [
                     ["Go to Source", () => chrome.tabs.create({url: book.url}), "Open the book's source in a new tab"],
